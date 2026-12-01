@@ -1,4 +1,4 @@
-# BioChain — Blockchain da Tecnocracia Biocêntrica
+# BioChain — Blockchain da Tecnodemocracia Biocêntrica
 
 ## 1. Visão Geral e Filosofia
 A **BioChain** estabelece uma nova infraestrutura para uma Tecnocracia Biocêntrica, onde a governança, a economia e as instituições são reorientadas para a preservação e expansão do capital natural. Ao invés da tradicional gestão antropocêntrica, o modelo utiliza a arquitetura blockchain para garantir que o desenvolvimento tecnológico e econômico opere em simbiose com métricas ecológicas, eliminando fricções políticas e *rent-seeking* através de regras imutáveis de código.

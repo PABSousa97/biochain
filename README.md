@@ -1,12 +1,12 @@
 # BioChain — Blockchain da Tecnodemocracia Biocêntrica
 
 ## 1. Visão Geral e Filosofia
-A **BioChain** estabelece uma nova infraestrutura para uma Tecnocracia Biocêntrica, onde a governança, a economia e as instituições são reorientadas para a preservação e expansão do capital natural. Ao invés da tradicional gestão antropocêntrica, o modelo utiliza a arquitetura blockchain para garantir que o desenvolvimento tecnológico e econômico opere em simbiose com métricas ecológicas, eliminando fricções políticas e *rent-seeking* através de regras imutáveis de código.
+A **BioChain** estabelece uma nova infraestrutura para uma Tecnodemocracia Biocêntrica, onde a governança, a economia e as instituições são reorientadas para a preservação e expansão do capital natural. Ao invés da tradicional gestão antropocêntrica, o modelo utiliza a arquitetura blockchain para garantir que o desenvolvimento tecnológico e econômico opere em simbiose com métricas ecológicas, eliminando fricções políticas e *rent-seeking* através de regras imutáveis de código.
 
 ## 2. Arquitetura DLT e Mecanismo de Consenso
 A espinha dorsal da BioChain é construída sobre uma contabilidade de razão distribuída (DLT) otimizada para o rastreamento biofísico:
-* **Mecanismos de Consenso Ecológico:** Evoluindo os modelos tradicionais, o *staking* de validação está intrinsicamente ligado à custódia de métricas ambientais reais. O peso do validador na rede não depende apenas do capital alocado, mas de sua performance verificável na proteção de ativos ecológicos.
-* **Oráculos de Monitoramento Integrado:** A rede consome dados do mundo físico através de uma rede de oráculos descentralizados, conectando sensores IoT, imagens de satélite e dados biométricos diretamente aos *smart contracts*.
+* **Mecanismos de Consenso Ecológico:** Evoluindo os modelos tradicionais, o *staking* de validação está intrinsecamente ligado à custódia de métricas ambientais reais. O peso do validador na rede não depende apenas do capital alocado, mas de sua performance verificável na proteção de ativos ecológicos.
+* **Oráculos de Monitoramento Integrado:** A rede consome dados do mundo físico através de uma rede de oráculos descentralizados, conectando sensores inteligentes (IoT), imagens de satélite e dados biométricos diretamente aos *smart contracts*.
 
 ## 3. DeFi e Tokenização de Ativos Ambientais
 O paradigma financeiro da BioChain utiliza finanças descentralizadas para precificar o que antes era tratado como externalidade:
@@ -19,7 +19,7 @@ A Tecnocracia Biocêntrica propõe um *bypass* na burocracia estatal clássica:
 * **Organizações Autônomas Descentralizadas (DAOs):** Agências ambientais operam como DAOs, onde propostas de manejo ecológico e alocação de tesouraria são votadas pelos stakeholders da rede.
 * **Contratos Inteligentes como Leis:** A regulação ambiental é codificada. Multas, emissões de licenças e auditorias ocorrem on-chain de forma automatizada e sem intermediários assim que os parâmetros dos oráculos são acionados.
 
-## 5. Acervo de Política Pública de Estado: Tecnocracia Biocêntrica & Método Brasiliano
+## 5. Acervo de Política Pública de Estado: Tecnodemocracia Biocêntrica & Método Brasiliano
 Para além da sua implementação como protocolo digital, a BioChain foi estruturada como **política pública soberana para o Estado brasileiro**, formulada para enfrentar a **crise climática**, garantir a **soberania nacional em inteligência artificial** e romper com o ciclo histórico de **narcisídio social** (a autodestruição das bases ecológicas vitais em prol do rentismo imediato).
 
 O acervo institucional e regulatório completo está disponível no diretório [`politica-publica/`](politica-publica/README.md):
@@ -31,10 +31,10 @@ O acervo institucional e regulatório completo está disponível no diretório [
 * 📘 [**05. White Paper Técnico-Econômico**](politica-publica/05_whitepaper_tecnico.md): Especificação matemática de protocolo, árvores de Merkle biofísicas, oráculos multimodais e smart contracts de liquidação Drex.
 
 ## 6. Próximos Passos e Roadmap de Execução
-* **Fase 1 (2026):** Homologação do nó central em nuvem de Estado (SERPRO/RNP) e articulação legislativa do Anteprojeto de Lei.
-* **Fase 2 (2027):** Piloto em 3 biomas prioritários (Amazônia, Cerrado e Pantanal) com 15.000 famílias integradas à RBE.
-* **Fase 3 (2028–2029):** Integração com o Drex (Banco Central) e escala para os 7 biomas nacionais.
-* **Fase 4 (2030):** Padronização e liderança do modelo na OTCA (Organização do Tratado de Cooperação Amazônica).
+* **Fase 1:** Homologação do nó central em nuvem de Estado (SERPRO/RNP) e articulação legislativa do Anteprojeto de Lei.
+* **Fase 2:** Piloto em 3 biomas prioritários (Amazônia, Cerrado e Pantanal) com 15.000 famílias integradas à RBE.
+* **Fase 3:** Integração com o Drex (Banco Central) e escala para os 7 biomas nacionais.
+* **Fase 4:** Padronização e liderança do modelo na OTCA (Organização do Tratado de Cooperação Amazônica).
 
 ---
 *BioChain — A natureza como sujeito de direitos e matriz de valor soberano.*

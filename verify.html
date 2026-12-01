@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>BioChain — Auditoria Criptográfica Independente de Livro-Razão (Verify)</title>
+  <title>BioChain — Verificador Client-Side de Cadeia Simulada (Protótipo)</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet" />
@@ -47,6 +47,10 @@
   </style>
 </head>
 <body>
+  <div class="prototype-notice-bar" style="margin: -24px -16px 20px -16px;">
+    <span>⚠️ AMBIENTE DE SIMULAÇÃO E PROTÓTIPO ACADÊMICO · VERIFICAÇÃO CLIENT-SIDE NO NAVEGADOR (NÃO SUBSTITUI AUDITORIA EXTERNA)</span>
+  </div>
+
   <div class="verify-container">
     <div style="margin-bottom: 16px;">
       <a href="index.html" class="btn btn-ghost btn-sm" style="display: inline-flex; align-items: center; gap: 6px;">
@@ -56,11 +60,17 @@
 
     <div class="verify-header">
       <div style="font-size: 32px; margin-bottom: 8px;">🔍</div>
-      <h1 class="verify-title">Auditor Criptográfico Independente</h1>
+      <h1 class="verify-title">Verificador Client-Side da Cadeia Simulada</h1>
       <p class="verify-subtitle">
-        Verificação matemática e determinística do livro-razão público da BioChain (Item D14).<br/>
-        Executado 100% no navegador (client-side) sem qualquer dependência de servidores centrais.
+        Conferência matemática determinística de hashes, árvore Merkle e conservação de saldos do protótipo BioChain (Item D14).<br/>
+        Executado localmente no navegador; por utilizar código do próprio repositório e chaves demonstrativas, não constitui auditoria independente de terceiros.
       </p>
+    </div>
+
+    <div class="card" style="padding: 16px 20px; margin-bottom: 20px; border-left: 4px solid var(--teal); background: rgba(45, 212, 191, 0.05); font-size: 12px; color: var(--text2); line-height: 1.6;">
+      <b style="color: var(--teal);">Algoritmos Verificados neste Protótipo:</b><br/>
+      • <b>Hashes de Bloco &amp; Raiz Merkle:</b> SHA-256 (Web Crypto API / implementação síncrona SHA-256) sobre serialização JSON recursiva com chaves ordenadas (<code>stableStringify</code>).<br/>
+      • <b>Assinatura das Transações:</b> MAC demonstrativo determinístico baseado em <b>SHA-256 com semente derivada do identificador de conta</b> (<code>SIG_BIOCHAIN_&lt;SHA256&gt;</code>). <i>Nota:</i> este protótipo não implementa criptografia assimétrica (ECDSA P-256 / Ed25519) com custódia externa de chaves privadas.
     </div>
 
     <div class="upload-zone" id="drop-zone" onclick="document.getElementById('file-input').click()">
@@ -70,30 +80,30 @@
         Clique ou arraste o arquivo exportado (biochain__export.json)
       </div>
       <div style="font-size: 12px; color: var(--text3);">
-        Ou carregue os dados de demonstração salvos na memória local.
+        Ou gere uma cadeia de demonstração local para testar a verificação matemática.
       </div>
       <div style="margin-top: 14px;">
         <button type="button" class="btn btn-secondary btn-sm" onclick="event.stopPropagation(); loadLiveChain();">
-          Carregar Estado Atual da Memória
+          Gerar e Verificar Cadeia Demonstrativa
         </button>
       </div>
     </div>
 
-    <!-- Resultados da Auditoria -->
+    <!-- Resultados da Verificação -->
     <div id="results-container" style="display: none;">
       <div class="card" id="status-card" style="padding: 20px; margin-bottom: 24px; text-align: center;">
         <div id="status-icon" style="font-size: 40px; margin-bottom: 8px;">🛡️</div>
         <h2 id="status-text" style="font-size: 20px; font-weight: 800; color: var(--green); margin-bottom: 4px;">
-          LIVRO-RAZÃO 100% VÁLIDO E AUDITADO
+          CADEIA SIMULADA CONSISTENTE (VERIFICAÇÃO CLIENT-SIDE)
         </h2>
         <p id="status-desc" style="font-size: 12px; color: var(--text2);">
-          Todos os blocos, raízes de Merkle, assinaturas e conservação de supply foram matematicamente verificados.
+          Todos os blocos (SHA-256), raízes de Merkle, assinaturas demonstrativas e conservação de saldos Q_GAIA foram conferidos.
         </p>
       </div>
 
       <div class="audit-summary-grid">
         <div class="audit-card">
-          <div style="font-size: 11px; color: var(--text3); text-transform: uppercase;">Blocos Auditados</div>
+          <div style="font-size: 11px; color: var(--text3); text-transform: uppercase;">Blocos Verificados</div>
           <div class="audit-card-val" id="sum-blocks" style="color: var(--teal);">0</div>
         </div>
         <div class="audit-card">
@@ -101,8 +111,8 @@
           <div class="audit-card-val" id="sum-txs" style="color: var(--gold);">0</div>
         </div>
         <div class="audit-card">
-          <div style="font-size: 11px; color: var(--text3); text-transform: uppercase;">Supply Conservado</div>
-          <div class="audit-card-val" id="sum-supply" style="color: var(--green);">0 GAIA</div>
+          <div style="font-size: 11px; color: var(--text3); text-transform: uppercase;">Saldo Circulante (Q_GAIA)</div>
+          <div class="audit-card-val" id="sum-supply" style="color: var(--green);">0 Q_GAIA</div>
         </div>
         <div class="audit-card">
           <div style="font-size: 11px; color: var(--text3); text-transform: uppercase;">Tempo de Execução</div>
@@ -160,17 +170,62 @@
       reader.readAsText(file);
     }
 
+    function stableSerialize(v) {
+      if (v === null || typeof v !== 'object') return JSON.stringify(v);
+      if (Array.isArray(v)) return '[' + v.map(stableSerialize).join(',') + ']';
+      const keys = Object.keys(v).sort();
+      return '{' + keys.map(k => JSON.stringify(k) + ':' + stableSerialize(v[k])).join(',') + '}';
+    }
+
+    function deriveDemoAccountKey(account) {
+      return sha256Sync(`BIOCHAIN_PRIVATE_KEY_SEED_${account || 'ANON'}_BR_2026`);
+    }
+
+    function verifyDemoSignature(tx) {
+      const canon = stableSerialize({
+        amount: Number(tx.amount),
+        area: Number(tx.area || 0),
+        co2: Number(tx.co2 || 0),
+        destination: tx.destination,
+        id: tx.id,
+        metadata: tx.metadata || {},
+        origin: tx.origin,
+        timestamp: Number(tx.timestamp),
+        type: tx.type
+      });
+      const key = deriveDemoAccountKey(tx.origin);
+      const expectedHash = sha256Sync(`${canon}:KEY:${key}:ORIGIN:${tx.origin}`);
+      const expectedSig = `SIG_BIOCHAIN_${expectedHash.slice(0, 32)}`;
+      return { ok: tx.signature === expectedSig, canon };
+    }
+
     async function loadLiveChain() {
-      // Cria instância para demonstração caso não tenha importado arquivo
+      // Gera cadeia demonstrativa compatível com as regras estritas do livro-razão
       const bc = new BioBlockchain();
       if (bc.ready) await bc.ready;
-      
-      const tx1 = new BioTransaction({ type: 'floresta', origin: 'Guardian-Amazônia-0x1A', destination: 'Comunidade-Caiapó', amount: 2000, co2: 320 });
-      const tx2 = new BioTransaction({ type: 'carbono', origin: 'Guardian-Cerrado-0x2B', destination: 'Mercado-GAIA', amount: 800, co2: 95 });
-      bc.addTransaction(tx1);
-      bc.addTransaction(tx2);
+
+      const txMint = new BioTransaction({
+        type: 'floresta',
+        origin: '0x0000_MINT_GENESIS',
+        destination: 'Guardian-Amazônia-0x1A',
+        amount: 2000,
+        area: 500,
+        co2: 320,
+        metadata: { bioma: 'Amazônia', sensor: 'INPE-DETER', oraculo: 'INPE-DETER-AMZ-01' }
+      });
+      const txTransfer = new BioTransaction({
+        type: 'carbono',
+        origin: 'Guardian-Amazônia-0x1A',
+        destination: 'Mercado-Q_GAIA',
+        amount: 800,
+        area: 200,
+        co2: 95,
+        metadata: { bioma: 'Amazônia' }
+      });
+      bc.addTransaction(txMint);
+      bc.addTransaction(txTransfer);
       await bc.mineBlock('Guardian-Amazônia-0x1A', () => {});
-      
+
       const exportData = JSON.parse(bc.toJSON());
       runAudit(exportData);
     }
@@ -192,13 +247,13 @@
 
       document.getElementById('results-container').style.display = 'block';
       const tbody = document.getElementById('audit-table-body');
-      tbody.textContent = ''; // Limpa conteúdo de forma segura
+      tbody.textContent = '';
 
       let totalTxs = 0;
       let allValid = true;
       let failureReason = '';
 
-      // Replay independente do livro-razão (PRO-05 / D10)
+      // Replay independente do livro-razão (alinhado ao modelo BioChain)
       let replayedSupply = 0;
       const replayedBalances = {};
       let ledgerValid = true;
@@ -214,44 +269,51 @@
           linkOk = (b.previousHash === chain[i - 1].hash);
         }
 
-        // 2. Recomputação SHA-256 do Bloco
+        // 2. Recomputação SHA-256 do Bloco usando stableSerialize (chaves ordenadas)
         let hashOk = true;
         if (i > 0) {
-          const dataStr = JSON.stringify({
+          const dataStr = stableSerialize({
+            ecologicalScore: Number(b.ecologicalScore),
             index: b.index,
-            timestamp: b.timestamp,
-            previousHash: b.previousHash,
             merkleRoot: b.merkleRoot,
-            nonce: b.nonce,
-            ecologicalScore: Number(Number(b.ecologicalScore).toFixed(4)),
+            nonce: Number(b.nonce),
+            previousHash: b.previousHash,
+            timestamp: Number(b.timestamp),
             validator: b.validator
           });
           const recomputed = await sha256Browser(dataStr);
           hashOk = (recomputed === b.hash);
         }
 
-        // 3. Merkle Root e Assinaturas
+        // 3. Merkle Root, Assinaturas e Replay Contábil
         let merkleOk = true;
         let sigsOk = true;
 
         if (b.transactions && b.transactions.length > 0) {
           const txHashes = [];
           for (const tx of b.transactions) {
-            // Replay contábil da transação
             const amt = Number(tx.amount) || 0;
             const orig = tx.origin || '';
             const dest = tx.destination || '';
 
-            if (orig === 'SISTEMA-GENESIS' || orig === 'SISTEMA_RECOMPENSA' || orig.startsWith('Fundo-Nacional')) {
-              replayedSupply += amt;
-              replayedBalances[dest] = (replayedBalances[dest] || 0) + amt;
-            } else if (dest === '0x0000000000000000000000000000000000000000-QUEIMA') {
+            if (amt < 0 || Number.isNaN(amt)) {
+              ledgerValid = false;
+              ledgerError = `Transação com valor inválido no bloco #${b.index}`;
+            } else if (tx.type === 'queima') {
               if ((replayedBalances[orig] || 0) < amt) {
                 ledgerValid = false;
                 ledgerError = `Saldo insuficiente para queima por ${orig}: saldo ${(replayedBalances[orig] || 0)}, tentativa ${amt}`;
               }
               replayedBalances[orig] = (replayedBalances[orig] || 0) - amt;
               replayedSupply -= amt;
+            } else if (
+              tx.type === 'floresta' ||
+              orig === '0x0000_MINT_GENESIS' ||
+              orig.startsWith('Fundo-Nacional') ||
+              orig.startsWith('Genesis-')
+            ) {
+              replayedSupply += amt;
+              replayedBalances[dest] = (replayedBalances[dest] || 0) + amt;
             } else {
               if ((replayedBalances[orig] || 0) < amt) {
                 ledgerValid = false;
@@ -261,38 +323,10 @@
               replayedBalances[dest] = (replayedBalances[dest] || 0) + amt;
             }
 
-            // Verificação de assinatura
-            if (typeof verifyTransactionSignature === 'function') {
-              if (!verifyTransactionSignature(tx)) sigsOk = false;
-            } else {
-              const txCanon = typeof canonicalString === 'function' ? canonicalString({
-                id: tx.id,
-                timestamp: tx.timestamp,
-                type: tx.type,
-                origin: tx.origin,
-                destination: tx.destination,
-                amount: Number(tx.amount),
-                area: Number(tx.area || 0),
-                co2: Number(tx.co2 || 0),
-                metadata: tx.metadata || {}
-              }) : JSON.stringify(tx);
-              const expectedSigPrefix = 'SIG_BIOCHAIN_';
-              if (!tx.signature || !tx.signature.startsWith(expectedSigPrefix)) sigsOk = false;
-            }
+            const sigCheck = verifyDemoSignature(tx);
+            if (!sigCheck.ok) sigsOk = false;
 
-            // Merkle leaf
-            const canonPayload = typeof canonicalString === 'function' ? canonicalString({
-              id: tx.id,
-              timestamp: tx.timestamp,
-              type: tx.type,
-              origin: tx.origin,
-              destination: tx.destination,
-              amount: Number(tx.amount),
-              area: Number(tx.area || 0),
-              co2: Number(tx.co2 || 0),
-              metadata: tx.metadata || {}
-            }) : JSON.stringify(tx);
-            txHashes.push(sha256Sync(canonPayload));
+            txHashes.push(sha256Sync(sigCheck.canon));
           }
 
           let level = txHashes;
@@ -314,7 +348,7 @@
           if (!failureReason) failureReason = `Violação detectada no bloco #${b.index}`;
         }
 
-        // Construção segura da tabela via DOM APIs (PRO-05: sem innerHTML em dados externos)
+        // Construção segura via DOM APIs (sem innerHTML em dados externos)
         const tr = document.createElement('tr');
 
         const tdIndex = document.createElement('td');
@@ -339,7 +373,7 @@
         tr.appendChild(tdMerkle);
 
         const tdSigs = document.createElement('td');
-        tdSigs.appendChild(createAuditBadge(sigsOk ? 'Assinado' : 'Adulterado', sigsOk));
+        tdSigs.appendChild(createAuditBadge(sigsOk ? 'Assinado (SHA-256)' : 'Adulterado', sigsOk));
         tr.appendChild(tdSigs);
 
         const tdValidator = document.createElement('td');
@@ -349,7 +383,7 @@
         tr.appendChild(tdValidator);
 
         const tdVerdict = document.createElement('td');
-        tdVerdict.appendChild(createAuditBadge(blockPassed ? 'Íntegro' : 'COMPROMETIDO', blockPassed));
+        tdVerdict.appendChild(createAuditBadge(blockPassed ? 'Consistente' : 'COMPROMETIDO', blockPassed));
         tr.appendChild(tdVerdict);
 
         tbody.appendChild(tr);
@@ -365,7 +399,7 @@
 
       document.getElementById('sum-blocks').textContent = chain.length;
       document.getElementById('sum-txs').textContent = totalTxs;
-      document.getElementById('sum-supply').textContent = replayedSupply.toLocaleString('pt-BR') + ' GAIA';
+      document.getElementById('sum-supply').textContent = replayedSupply.toLocaleString('pt-BR') + ' Q_GAIA';
       document.getElementById('sum-time').textContent = elapsed + ' ms';
 
       const statusCard = document.getElementById('status-card');
@@ -378,15 +412,15 @@
         statusCard.style.background = 'rgba(52, 211, 100, 0.08)';
         statusIcon.textContent = '🛡️';
         statusText.style.color = 'var(--green)';
-        statusText.textContent = 'LIVRO-RAZÃO 100% VÁLIDO E AUDITADO';
-        statusDesc.textContent = `A cadeia com ${chain.length} blocos e ${totalTxs} transações foi matematicamente verificada sem adulterações. Conservação de saldo: ${replayedSupply.toLocaleString('pt-BR')} GAIA.`;
+        statusText.textContent = 'CADEIA SIMULADA CONSISTENTE (VERIFICAÇÃO CLIENT-SIDE)';
+        statusDesc.textContent = `Conferidos ${chain.length} blocos e ${totalTxs} transações (SHA-256 + Merkle + MAC demonstrativo por semente de conta). Saldo circulante reexecutado: ${replayedSupply.toLocaleString('pt-BR')} Q_GAIA.`;
       } else {
         statusCard.style.borderColor = 'var(--red)';
         statusCard.style.background = 'rgba(239, 68, 68, 0.1)';
         statusIcon.textContent = '🚨';
         statusText.style.color = 'var(--red)';
-        statusText.textContent = 'VIOLAÇÃO DE INTEGRIDADE DETECTADA';
-        statusDesc.textContent = failureReason + ' — a cadeia contém divergências de hash, Merkle, assinatura ou violação contábil!';
+        statusText.textContent = 'DIVERGÊNCIA DE INTEGRIDADE DETECTADA';
+        statusDesc.textContent = failureReason + ' — divergência de hash SHA-256, Merkle, assinatura demonstrativa ou regra contábil!';
       }
     }
   </script>

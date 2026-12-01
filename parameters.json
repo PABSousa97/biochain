@@ -26,11 +26,11 @@
     "PSA_HA_MES": {
       "valor": 12.50,
       "unidade": "BRL/ha·mês",
-      "descricao": "Valor base de Pagamento por Serviços Ambientais por hectare sob custódia",
-      "fonte": "Lei Federal nº 14.119/2021 (Política Nacional de PSA)",
-      "data": "2021-01-13",
+      "descricao": "Valor paramétrico proposto de Pagamento por Serviços Ambientais por hectare sob custódia (a Lei nº 14.119/2021 institui a PNPSA sem fixar valor em reais)",
+      "fonte": "Premissa paramétrica proposta pela BioChain (amparo legal geral: Lei Federal nº 14.119/2021)",
+      "data": "2026-01-01",
       "intervalo": [8.00, 25.00],
-      "categoria": "NORMATIVO"
+      "categoria": "PROPOSTA"
     },
     "CO2_MERCADO_T": {
       "valor": 47.00,
@@ -53,11 +53,11 @@
     "IIE_THRESHOLD_SUSPEND": {
       "valor": 0.60,
       "unidade": "adimensional [0.0 - 1.0]",
-      "descricao": "Limiar mínimo de integridade ecológica para congelamento protocolar (Disjuntor Biocêntrico)",
-      "fonte": "Protocolo BioChain de Resiliência Biocêntrica (Art. 18)",
+      "descricao": "Limiar mínimo de integridade ecológica para suspensão preventiva (Disjuntor Biocêntrico)",
+      "fonte": "Anteprojeto / Protocolo BioChain (Art. 18 — proposição normativa)",
       "data": "2026-01-01",
       "intervalo": [0.50, 0.75],
-      "categoria": "NORMATIVO"
+      "categoria": "PROPOSTA"
     },
     "LEAKAGE_FACTOR": {
       "valor": 0.30,
@@ -120,10 +120,46 @@
         "Zona Costeira e Marinha": 1.25
       },
       "unidade": "multiplicador adimensional (Ω_bioma)",
-      "descricao": "Fator de estresse ecológico e prioridade de conservação por bioma",
+      "descricao": "Tabela única de multiplicadores de prioridade ecológica por bioma usada na RBE e no PoE",
       "fonte": "Modelagem Ecossistêmica BioChain (White Paper Técnico)",
       "data": "2026-01-01",
-      "categoria": "NORMATIVO"
+      "categoria": "PROPOSTA"
+    },
+    "MAX_PSA_FAMILIA": {
+      "valor": 2500.00,
+      "unidade": "BRL/mês/família",
+      "descricao": "Teto prudencial distributivo apenas da parcela territorial de PSA por família (exclui o piso B0 de R$ 810,50)",
+      "fonte": "Anteprojeto de Lei BioChain (Art. 14, § 3º)",
+      "data": "2026-01-01",
+      "intervalo": [1200.00, 3000.00],
+      "categoria": "PROPOSTA"
+    },
+    "BETA_RESTAURACAO": {
+      "valor": 0.25,
+      "unidade": "fator adimensional",
+      "descricao": "Bônus paramétrico de restauração ativa no cálculo do EcoScore (S_i)",
+      "fonte": "Protocolo Proof-of-Ecology BioChain",
+      "data": "2026-01-01",
+      "intervalo": [0.10, 0.50],
+      "categoria": "PROPOSTA"
+    },
+    "PHI_SUBLINEAR": {
+      "valor": 0.85,
+      "unidade": "expoente [0.0 - 1.0]",
+      "descricao": "Expoente de concavidade sublinear aplicado após agregação por controlador efetivo",
+      "fonte": "Protocolo Proof-of-Ecology BioChain",
+      "data": "2026-01-01",
+      "intervalo": [0.70, 0.95],
+      "categoria": "PROPOSTA"
+    },
+    "SYBIL_CAP_SHARE": {
+      "valor": 0.25,
+      "unidade": "proporção máxima [0.0 - 1.0]",
+      "descricao": "Teto máximo de peso no consenso por controlador efetivo credenciado (25%)",
+      "fonte": "Protocolo Proof-of-Ecology BioChain",
+      "data": "2026-01-01",
+      "intervalo": [0.15, 0.33],
+      "categoria": "PROPOSTA"
     }
   }
 }

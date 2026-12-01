@@ -337,42 +337,53 @@ class BioBlock {
 // ─── Função de EcoScore e Proof-of-Ecology (TEO-01 / PRO-06) 
 /**
  * Calcula o EcoScore (Si) de um nó guardião baseado no IIE e na custódia territorial física.
- * @param {Object} node Dados do nó (área, IIE, bioma, restauração)
+ * Fórmula canônica: S_i = A_i * IIE_i * (1 + beta * Restauracao_i) * Omega_bioma (com beta = 0.25)
+ * Disjuntor Biocêntrico: se IIE_i < 0.60, S_i = 0 (suspensão preventiva de consenso).
+ * @param {Object} node Dados do nó (área/stake, IIE, bioma, restauração)
  * @returns {number} EcoScore numérico
  */
 function computeEcoScore(node) {
-  const area = Math.max(0, Number(node.area || node.stake || 1000));
-  const iie = Math.min(1.0, Math.max(0.0, Number(node.iie !== undefined ? node.iie : 0.92)));
-  const restauracao = Math.min(1.0, Math.max(0.0, Number(node.restauracao || 0.15)));
+  const area = Math.max(0, Number(node.area !== undefined ? node.area : (node.stake !== undefined ? node.stake : 1000)));
+  const rawIie = node.iie !== undefined ? node.iie : (node.ecologicalScore !== undefined ? node.ecologicalScore : 0.92);
+  const iie = Math.min(1.0, Math.max(0.0, Number(rawIie)));
+  const rawRest = node.restauracao !== undefined ? node.restauracao : (node.restorationFactor !== undefined ? node.restorationFactor : 0.15);
+  const restauracao = Math.min(1.0, Math.max(0.0, Number(rawRest)));
   const biome = node.biome || 'Amazônia';
-  const stress = BIOME_STRESS_FACTORS[biome] || 1.0;
+  const stress = node.stressFactor !== undefined ? Number(node.stressFactor) : (BIOME_STRESS_FACTORS[biome] || 1.0);
 
-  // Disjuntor Biocêntrico (TEO-05): se IIE < 0.60, o nó é suspenso de liderança de consenso
+  // Disjuntor Biocêntrico (TEO-05 / E3): se IIE < 0.60, o nó é suspenso de liderança de consenso
   if (iie < 0.60) return 0;
 
-  // Fórmula do EcoScore: Área * IIE * (1 + beta * Restauração) * Estresse
-  const beta = 0.5;
-  const ecoScore = (area * iie * (1 + beta * restauracao) * stress) / 100;
+  const beta = 0.25;
+  const ecoScore = area * iie * (1 + beta * restauracao) * stress;
   return +ecoScore.toFixed(2);
 }
 
 /**
- * Algoritmo Iterativo Anti-Sybil (PRO-06):
- * Garante que nenhuma entidade/nó individual ultrapasse 25% do poder de voto total da rede.
+ * Algoritmo Iterativo Não-Circular Anti-Sybil (PRO-06):
+ * Limite não-circular por controlador efetivo: W_e <= (cap / (1 - cap)) * sum_{k != e} W_k.
+ * Garante que nenhuma entidade/controlador efetivo ultrapasse 25% do poder de voto total
+ * quando houver ao menos 4 controladores ativos independentes.
  */
 function applyIterativeSybilCap(rawWeights, maxCapPercent = 0.25) {
-  let weights = rawWeights.map(w => ({ ...w, weight: Number(w.rawWeight) }));
-  
-  // Limitação iterativa com renormalização para convergir rigorosamente ao teto de 25% (PRO-06)
+  let weights = rawWeights.map(w => ({ ...w, weight: Math.max(0, Number(w.rawWeight) || 0) }));
+  const ratioCap = maxCapPercent / (1.0 - maxCapPercent); // Para 25%, ratio = 1/3 de sum_{k != e} W_k
+
   for (let iter = 0; iter < 50; iter++) {
     let total = weights.reduce((sum, item) => sum + item.weight, 0);
     if (total <= 0) break;
+    const activeCount = weights.filter(w => w.weight > 0).length;
+    if (activeCount * maxCapPercent < 1.0 - 1e-9) {
+      // Menos de 1/cap (ex.: < 4) controladores ativos: impossível somar 100% mantendo cada um <= cap
+      break;
+    }
     let over = false;
     for (const item of weights) {
-      if (item.weight / total > maxCapPercent + 1e-9) {
-        const other = total - item.weight;
-        item.weight = other * (maxCapPercent / (1.0 - maxCapPercent));
-        total = other + item.weight;
+      const otherSum = total - item.weight;
+      const nonCircularMax = otherSum * ratioCap;
+      if (item.weight > nonCircularMax + 1e-9) {
+        item.weight = nonCircularMax;
+        total = otherSum + item.weight;
         over = true;
       }
     }
@@ -474,31 +485,64 @@ class BioBlockchain {
     return tx;
   }
 
-  // TEO-01 & PRO-06: Seleção de Validador PoE com EcoScore, IIE e Teto Anti-Sybil de 25%
+  // TEO-01 & PRO-06: Seleção de Validador PoE com Agregação por Controlador Efetivo + Teto Não-Circular 25%
   selectValidatorVRF(candidateNodes, previousHash = null) {
     const prev = previousHash || (this.latestBlock ? this.latestBlock.hash : 'GENESIS');
     const phi = 0.85;
 
-    // 1. Calcula o peso bruto baseado no EcoScore biofísico (Área, IIE, Restauração, Estresse do Bioma)
-    const rawWeights = candidateNodes.map(n => {
+    // 1. Calcula EcoScore individual (Si) e identifica controlador efetivo (KYC territorial / CNPJ / CAR)
+    const enrichedNodes = candidateNodes.map(n => {
       const nodeEcoScore = computeEcoScore(n);
-      const rep = n.reputation !== undefined ? Number(n.reputation) : 1.0;
-      const cred = n.accreditation !== undefined ? Number(n.accreditation) : 1.0;
-      
-      // Peso bruto: (EcoScore)^phi * Reputacao * Credenciamento
-      const rawW = nodeEcoScore > 0 ? (Math.pow(nodeEcoScore, phi) * rep * cred) : 0;
+      const controllerId = n.controllerId || n.entityId || n.name;
       return {
         ...n,
-        ecoScore: nodeEcoScore,
-        rawWeight: rawW
+        controllerId,
+        ecoScore: nodeEcoScore
       };
     });
 
-    // 2. Aplica Teto Anti-Sybil Iterativo de 25% (PRO-06)
-    const cappedNodes = applyIterativeSybilCap(rawWeights, 0.25);
-    const totalWeight = cappedNodes.reduce((s, n) => s + n.weight, 0);
+    // 2. Agrega EcoScores por Controlador Efetivo ANTES de aplicar concavidade phi = 0.85
+    // Isso elimina o incentivo à fragmentação Sybil (k^0.15 = +41% em 10 nós desaparece)
+    const controllerMap = new Map();
+    for (const n of enrichedNodes) {
+      if (!controllerMap.has(n.controllerId)) {
+        controllerMap.set(n.controllerId, {
+          controllerId: n.controllerId,
+          totalEcoScore: 0,
+          reputation: n.reputation !== undefined ? Number(n.reputation) : 1.0,
+          accreditation: n.accreditation !== undefined ? Number(n.accreditation) : 1.0
+        });
+      }
+      const entry = controllerMap.get(n.controllerId);
+      entry.totalEcoScore += n.ecoScore;
+    }
 
-    // 3. Sorteio determinístico por hash baseado no estado de consenso
+    const rawControllers = Array.from(controllerMap.values()).map(c => ({
+      ...c,
+      rawWeight: c.totalEcoScore > 0 ? (Math.pow(c.totalEcoScore, phi) * c.reputation * c.accreditation) : 0
+    }));
+
+    // 3. Aplica Teto Não-Circular Iterativo de 25% por controlador efetivo (PRO-06)
+    const cappedControllers = applyIterativeSybilCap(rawControllers, 0.25);
+    const controllerWeightMap = new Map(cappedControllers.map(c => [c.controllerId, c]));
+    const totalWeight = cappedControllers.reduce((s, c) => s + c.weight, 0);
+
+    // 4. Rateia o peso efetivo do controlador entre seus nós ativos proporcionalmente a Si / S_e
+    const cappedNodes = enrichedNodes.map(n => {
+      const ctrl = controllerWeightMap.get(n.controllerId);
+      const nodeWeight = (ctrl && ctrl.totalEcoScore > 0)
+        ? ctrl.weight * (n.ecoScore / ctrl.totalEcoScore)
+        : 0;
+      return {
+        ...n,
+        rawWeight: n.ecoScore > 0 ? Math.pow(n.ecoScore, phi) : 0,
+        weight: nodeWeight,
+        effectiveShare: totalWeight > 0 ? (nodeWeight / totalWeight) : 0,
+        controllerEffectiveShare: ctrl ? ctrl.effectiveShare : 0
+      };
+    });
+
+    // 5. Sorteio determinístico demonstrativo por hash baseado no estado de consenso (não-ECVRF)
     const vrfSeed = sha256Sync(`${prev}|VRF_EPOCH_${this.chain.length}`);
     const draw = (parseInt(vrfSeed.slice(0, 8), 16) % 100000) / 100000;
     const target = draw * (totalWeight || 1);
@@ -516,9 +560,10 @@ class BioBlockchain {
     return {
       validator: winner ? winner.name : 'Guardian-Amazônia-0x1A',
       node: winner,
-      vrfProof: `VRF_0x${vrfSeed.slice(0, 16)}`,
+      vrfProof: `HASH_DRAW_0x${vrfSeed.slice(0, 16)}`,
       phi,
       draw: draw.toFixed(4),
+      cappedControllers,
       cappedWeights: cappedNodes
     };
   }

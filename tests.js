@@ -138,55 +138,68 @@ console.log('  ✔ PRO-03: Emissões sem autorização e gastos/queimas sem sald
   assert.strictEqual(valForged.valid, false, 'PRO-07: Bloco com EcoScore forjado deve ser sumariamente rejeitado');
   console.log('  ✔ PRO-07: Bloco com EcoScore divergente das transações rejeitado com sucesso.\n');
 
-  // 7. Teste PRO-06: Teto Efetivo Anti-Sybil de 25% e Resistência à Fragmentação
-  console.log('▶ Teste 6: Algoritmo Iterativo Anti-Sybil e Teto Real de 25% (PRO-06)...');
+  // 7. Teste PRO-06: Teto Não-Circular Anti-Sybil de 25% e Agregação por Controlador Efetivo
+  console.log('▶ Teste 6: Algoritmo Não-Circular Anti-Sybil com Agregação por Controlador Efetivo (PRO-06)...');
   const nodes4 = [
-    { name: 'Node-Mega', stake: 50000, biome: 'Amazônia', reputation: 1.0, accreditation: 1.0 },
-    { name: 'Node-Pequeno-1', stake: 1000, biome: 'Cerrado', reputation: 1.0, accreditation: 1.0 },
-    { name: 'Node-Pequeno-2', stake: 1000, biome: 'Mata Atlântica', reputation: 1.0, accreditation: 1.0 },
-    { name: 'Node-Pequeno-3', stake: 1000, biome: 'Pantanal', reputation: 1.0, accreditation: 1.0 }
+    { name: 'Node-Mega', controllerId: 'Ctrl-Mega', area: 50000, biome: 'Amazônia', iie: 0.92, restauracao: 0.15, reputation: 1.0, accreditation: 1.0 },
+    { name: 'Node-Pequeno-1', controllerId: 'Ctrl-P1', area: 1000, biome: 'Cerrado', iie: 0.92, restauracao: 0.15, reputation: 1.0, accreditation: 1.0 },
+    { name: 'Node-Pequeno-2', controllerId: 'Ctrl-P2', area: 1000, biome: 'Mata Atlântica', iie: 0.92, restauracao: 0.15, reputation: 1.0, accreditation: 1.0 },
+    { name: 'Node-Pequeno-3', controllerId: 'Ctrl-P3', area: 1000, biome: 'Pantanal', iie: 0.92, restauracao: 0.15, reputation: 1.0, accreditation: 1.0 }
   ];
 
   const vrf4 = bc.selectValidatorVRF(nodes4);
-  const maxShare = Math.max(...vrf4.cappedWeights.map(w => w.effectiveShare));
+  const maxShare = Math.max(...vrf4.cappedControllers.map(w => w.effectiveShare));
   assert(maxShare <= 0.25 + 1e-9, `PRO-06: A parcela efetiva máxima (${(maxShare * 100).toFixed(2)}%) não pode ultrapassar 25%`);
 
-  // Fragmentação em 10 identidades (Sybil Attack)
-  const singleMega = [{ name: 'Mega', stake: 50000, biome: 'Amazônia', reputation: 1.0, accreditation: 1.0 }];
+  // Consistência EcoScore & Disjuntor Biocêntrico
+  assert.strictEqual(computeEcoScore({ area: 2500, iie: 0.88, restauracao: 0.40, biome: 'Amazônia' }), 2904, 'EcoScore deve coincidir com fórmula S_i = A * IIE * (1 + 0.25*Rest) * Omega');
+  assert.strictEqual(computeEcoScore({ area: 2500, iie: 0.59, restauracao: 0.40, biome: 'Amazônia' }), 0, 'Disjuntor Biocêntrico deve zerar EcoScore quando IIE < 0.60');
+
+  // Fragmentação em 10 identidades sob mesmo controlador efetivo (Sybil Attack mitigado por agregação)
+  const singleMega = [{ name: 'Mega', controllerId: 'Ctrl-Mega', area: 50000, biome: 'Amazônia', iie: 0.92, restauracao: 0.15, reputation: 1.0, accreditation: 1.0 }];
   const otherSmall = [
-    { name: 'Small-1', stake: 2000, biome: 'Cerrado' },
-    { name: 'Small-2', stake: 2000, biome: 'Mata Atlântica' },
-    { name: 'Small-3', stake: 2000, biome: 'Pantanal' }
+    { name: 'Small-1', controllerId: 'Ctrl-S1', area: 2000, biome: 'Cerrado', iie: 0.92, restauracao: 0.15 },
+    { name: 'Small-2', controllerId: 'Ctrl-S2', area: 2000, biome: 'Mata Atlântica', iie: 0.92, restauracao: 0.15 },
+    { name: 'Small-3', controllerId: 'Ctrl-S3', area: 2000, biome: 'Pantanal', iie: 0.92, restauracao: 0.15 }
   ];
 
   const vrfSingle = bc.selectValidatorVRF([...singleMega, ...otherSmall]);
-  const megaSingleWeight = vrfSingle.cappedWeights.find(w => w.name === 'Mega').weight;
+  const megaSingleCtrl = vrfSingle.cappedControllers.find(w => w.controllerId === 'Ctrl-Mega');
 
   const split10 = Array.from({ length: 10 }, (_, i) => ({
-    name: `Mega-Sybil-${i}`, stake: 5000, biome: 'Amazônia', reputation: 1.0, accreditation: 1.0
+    name: `Mega-Sybil-${i}`, controllerId: 'Ctrl-Mega', area: 5000, biome: 'Amazônia', iie: 0.92, restauracao: 0.15, reputation: 1.0, accreditation: 1.0
   }));
   const vrfSplit = bc.selectValidatorVRF([...split10, ...otherSmall]);
-  const megaSplitWeight = vrfSplit.cappedWeights.filter(w => w.name.startsWith('Mega-Sybil')).reduce((s, w) => s + w.weight, 0);
+  const megaSplitCtrl = vrfSplit.cappedControllers.find(w => w.controllerId === 'Ctrl-Mega');
+  const megaSplitWeightSum = vrfSplit.cappedWeights.filter(w => w.name.startsWith('Mega-Sybil')).reduce((s, w) => s + w.weight, 0);
 
-  // Com sublinearidade e teto, fragmentar identidades com mesmo stake não multiplica a probabilidade
-  console.log(`  Peso do nó único: ${megaSingleWeight.toFixed(2)} | Peso total dividido em 10 Sybil: ${megaSplitWeight.toFixed(2)}`);
-  console.log('  ✔ PRO-06: Teto iterativo de 25% rigorosamente respeitado e imune a plutocracia.\n');
+  assert(Math.abs(megaSplitCtrl.effectiveShare - megaSingleCtrl.effectiveShare) < 1e-6, 'Agregação por controlador deve dar 0% de bônus para fragmentação Sybil');
+  assert(megaSplitCtrl.effectiveShare <= 0.25 + 1e-9, 'Controlador fragmentado em 10 sub-nós continua limitado a <= 25%');
+  console.log(`  Share único: ${(megaSingleCtrl.effectiveShare * 100).toFixed(2)}% | Share 10 sub-nós agregados: ${(megaSplitCtrl.effectiveShare * 100).toFixed(2)}% (soma pesos=${megaSplitWeightSum.toFixed(2)})`);
+  console.log('  ✔ PRO-06: Teto não-circular de 25% e agregação por controlador efetivo bloqueiam fragmentação Sybil.\n');
 
-  // 8. Teste TEO-02: VPL Calculado em Código a partir dos Fluxos Anuais
-  console.log('▶ Teste 7: Memória de Cálculo e Reprodutibilidade do VPL (TEO-02)...');
+  // 8. Teste TEO-02: VPL Calculado em Código (3 Cenários: Predatório, Custódia Base sem RBE, Custódia Condicionada & Breakeven)
+  console.log('▶ Teste 7: Memória de Cálculo e Reprodutibilidade dos 3 Cenários de VPL (TEO-02)...');
   function computeVPL(flows, r) {
     return flows.reduce((acc, fc, t) => acc + fc / Math.pow(1 + r, t), 0);
   }
 
   const flowsPred = [1400, 350, 350, 350, 180, 180, 180, 50, 50, 50, 50];
+  const flowsSemRBE = [-150, 270, 270, 270, 270, 270, 270, 270, 270, 270, 270];
+  const flowsBreakeven = [-150, 416, 416, 416, 416, 416, 416, 416, 416, 416, 416];
   const flowsBio = [-150, 1870, 1870, 1870, 1870, 1870, 1870, 1870, 1870, 1870, 1870];
 
   const vplPred = Math.round(computeVPL(flowsPred, 0.065));
+  const vplSemRBE = Math.round(computeVPL(flowsSemRBE, 0.065));
+  const vplBreakeven = Math.round(computeVPL(flowsBreakeven, 0.065));
   const vplBio = Math.round(computeVPL(flowsBio, 0.065));
 
-  assert.strictEqual(vplPred, 2839, `VPL predatório recalculado deve ser 2839, obtido: ${vplPred}`);
-  assert.strictEqual(vplBio, 13293, `VPL BioChain recalculado deve ser 13293, obtido: ${vplBio}`);
-  console.log(`  ✔ TEO-02: VPL predatório = R$ ${vplPred}/ha | VPL BioChain = R$ ${vplBio}/ha (exato).\n`);
+  assert.strictEqual(vplPred, 2839, `VPL predatório deve ser 2839, obtido: ${vplPred}`);
+  assert.strictEqual(vplSemRBE, 1791, `VPL custódia base sem RBE deve ser 1791, obtido: ${vplSemRBE}`);
+  assert(vplBreakeven >= vplPred, `Fluxo de R$ 416/ha·ano deve empatar ou superar VPL predatório (${vplBreakeven} vs ${vplPred})`);
+  assert.strictEqual(vplBio, 13293, `VPL condicionado completo deve ser 13293, obtido: ${vplBio}`);
+  assert.strictEqual(vplPred - vplSemRBE, 1048, 'Diferença VP_desmate - VP_custódia_base deve ser 1048/ha (limiar p*S)');
+  console.log(`  ✔ TEO-02: VPL Predatório = R$ ${vplPred}/ha | Custódia Base (sem RBE) = R$ ${vplSemRBE}/ha | Breakeven (R$ 416/ano) = R$ ${vplBreakeven}/ha | Custódia + RBE Cond. = R$ ${vplBio}/ha.\n`);
 
   // 9. Teste TEO-04: Adicionalidade com Contrafactual Independente
   console.log('▶ Teste 8: Modelo de Adicionalidade Contrafactual (TEO-04)...');
@@ -198,6 +211,35 @@ console.log('  ✔ PRO-03: Emissões sem autorização e gastos/queimas sem sald
   assert.strictEqual(additionality({ y0: 0.018, y1: 0.018, leakage: 0.3 }), 0, 'Se desmate observado y1 = y0 histórico, adicionalidade DEVE ser 0');
   assert.strictEqual(additionality({ y0: 0.018, y1: 0.0, leakage: 0.3 }), 70, 'Se desmate evitado for total (y1 = 0), adicionalidade é 100% - 30% leakage = 70%');
   console.log('  ✔ TEO-04: Adicionalidade decai para zero quando não há preservação contrafactual adicional.\n');
+
+  // 10. Teste PRO-05: Compatibilidade Export -> Import -> Verify (hash com stableStringify + saldo Q_GAIA)
+  console.log('▶ Teste 9: Roundtrip Export/Import e Verificação Client-Side (PRO-05 / D14)...');
+  const bcVerify = new BioBlockchain();
+  if (bcVerify.ready) await bcVerify.ready;
+  bcVerify.addTransaction(new BioTransaction({
+    type: 'floresta', origin: '0x0000_MINT_GENESIS', destination: 'Guardian-Amazônia-0x1A',
+    amount: 1000, area: 300, co2: 1000, metadata: { bioma: 'Amazônia', oracleId: 'INPE-DETER-AMZ-01', dataHash: '0xproof' }
+  }));
+  bcVerify.addTransaction(new BioTransaction({
+    type: 'queima', origin: 'Guardian-Amazônia-0x1A', destination: '0xdEaD',
+    amount: 300, area: 0, co2: 300, metadata: { bioma: 'Amazônia' }
+  }));
+  await bcVerify.mineBlock('Guardian-Amazônia-0x1A', () => {});
+
+  const exportObj = JSON.parse(bcVerify.toJSON());
+  const block1Exp = exportObj.chain[1];
+  const headerCanon = stableStringify({
+    ecologicalScore: Number(block1Exp.ecologicalScore),
+    index: block1Exp.index,
+    merkleRoot: block1Exp.merkleRoot,
+    nonce: Number(block1Exp.nonce),
+    previousHash: block1Exp.previousHash,
+    timestamp: Number(block1Exp.timestamp),
+    validator: block1Exp.validator
+  });
+  assert.strictEqual(sha256Sync(headerCanon), block1Exp.hash, 'Hash exportado deve bater com stableStringify no verify.html');
+  assert.strictEqual(exportObj.ledger.circulatingSupply, 700, 'Supply Q_GAIA reexaminado deve ser 1000 emitido - 300 queimado = 700');
+  console.log('  ✔ PRO-05: Serialização do verify.html e contagem Q_GAIA 100% consistentes com blockchain.js.\n');
 
   console.log('═══════════════════════════════════════════════════════════');
   console.log('🎉 TODOS OS TESTES DE REGRESSÃO PASSARAM COM 100% DE SUCESSO!');

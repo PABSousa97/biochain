@@ -24,7 +24,17 @@
       transition: all 0.2s;
       margin-bottom: 24px;
     }
-    .upload-zone:hover { border-color: var(--green); background: rgba(16, 185, 129, 0.08); }
+    .upload-zone:hover, .upload-zone.drag-active { border-color: var(--green); background: rgba(16, 185, 129, 0.12); transform: scale(1.01); }
+    .verify-error-box {
+      background: rgba(239, 68, 68, 0.12);
+      border: 1px solid rgba(239, 68, 68, 0.45);
+      border-left: 4px solid var(--red);
+      color: #fca5a5;
+      padding: 12px 16px;
+      border-radius: var(--radius-sm);
+      font-size: 13px;
+      margin-bottom: 18px;
+    }
     .audit-summary-grid {
       display: grid;
       grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
@@ -48,7 +58,7 @@
 </head>
 <body>
   <div class="prototype-notice-bar" style="margin: -24px -16px 20px -16px;">
-    <span>⚠️ AMBIENTE DE SIMULAÇÃO E PROTÓTIPO ACADÊMICO · VERIFICAÇÃO CLIENT-SIDE NO NAVEGADOR (NÃO SUBSTITUI AUDITORIA EXTERNA)</span>
+    <span>⚠️ SIMULAÇÃO INTERATIVA DE POLÍTICA PÚBLICA · AMBIENTE DE DEMONSTRAÇÃO E PROTÓTIPO ACADÊMICO · VERIFICAÇÃO CLIENT-SIDE NO NAVEGADOR</span>
   </div>
 
   <div class="verify-container">
@@ -67,11 +77,21 @@
       </p>
     </div>
 
-    <div class="card" style="padding: 16px 20px; margin-bottom: 20px; border-left: 4px solid var(--teal); background: rgba(45, 212, 191, 0.05); font-size: 12px; color: var(--text2); line-height: 1.6;">
-      <b style="color: var(--teal);">Algoritmos Verificados neste Protótipo:</b><br/>
-      • <b>Hashes de Bloco &amp; Raiz Merkle:</b> SHA-256 (Web Crypto API / implementação síncrona SHA-256) sobre serialização JSON recursiva com chaves ordenadas (<code>stableStringify</code>).<br/>
-      • <b>Assinatura das Transações:</b> MAC demonstrativo determinístico baseado em <b>SHA-256 com semente derivada do identificador de conta</b> (<code>SIG_BIOCHAIN_&lt;SHA256&gt;</code>). <i>Nota:</i> este protótipo não implementa criptografia assimétrica (ECDSA P-256 / Ed25519) com custódia externa de chaves privadas.
+    <div class="card" style="padding: 16px 20px; margin-bottom: 20px; border-left: 4px solid var(--teal); background: rgba(45, 212, 191, 0.05); font-size: 12px; color: var(--text2); line-height: 1.65;">
+      <b style="color: var(--teal);">Algoritmos Criptográficos &amp; Esquema de Serialização Canônica:</b><br/>
+      • <b>Algoritmo de Hash:</b> <code>SHA-256 via Web Crypto API</code> (<code>crypto.subtle.digest('SHA-256', ...)</code>, com fallback determinístico <code>sha256Sync</code> offline) para cabeçalhos de bloco e árvore de Merkle.<br/>
+      • <b>Esquema Canônico do Bloco (<code>stableStringify</code> com chaves ordenadas alfabeticamente):</b><br/>
+      <code style="display:block; background:rgba(0,0,0,0.3); padding:8px 10px; border-radius:6px; margin:6px 0; font-size:11px; color:var(--green); overflow-x:auto;">
+        {"ecologicalScore": Number, "index": Number, "merkleRoot": String(64 hex), "nonce": Number, "previousHash": String(64 hex), "timestamp": Number(ms), "validator": String}
+      </code>
+      • <b>Esquema Canônico das Transações (Folhas da Árvore Merkle):</b><br/>
+      <code style="display:block; background:rgba(0,0,0,0.3); padding:8px 10px; border-radius:6px; margin:6px 0; font-size:11px; color:var(--teal); overflow-x:auto;">
+        {"amount": Number, "area": Number, "co2": Number, "destination": String, "id": String, "metadata": Object, "origin": String, "timestamp": Number, "type": String}
+      </code>
+      • <b>Assinatura das Transações:</b> MAC demonstrativo determinístico <code>SIG_BIOCHAIN_&lt;SHA256&gt;</code> derivado do identificador da conta de origem. <i>Nota:</i> este protótipo não implementa criptografia assimétrica (ECDSA P-256 / Ed25519) com custódia externa de chaves privadas.
     </div>
+
+    <div id="verify-error-box" class="verify-error-box hidden" role="alert"></div>
 
     <div class="upload-zone" id="drop-zone" onclick="document.getElementById('file-input').click()">
       <input type="file" id="file-input" accept=".json,application/json" style="display: none;" onchange="handleFile(event)" />
@@ -94,7 +114,7 @@
       <div class="card" id="status-card" style="padding: 20px; margin-bottom: 24px; text-align: center;">
         <div id="status-icon" style="font-size: 40px; margin-bottom: 8px;">🛡️</div>
         <h2 id="status-text" style="font-size: 20px; font-weight: 800; color: var(--green); margin-bottom: 4px;">
-          CADEIA SIMULADA CONSISTENTE (VERIFICAÇÃO CLIENT-SIDE)
+          INTEGRIDADE ESTRUTURAL DOS HASHES VERIFICADA (AMBIENTE SIMULADO)
         </h2>
         <p id="status-desc" style="font-size: 12px; color: var(--text2);">
           Todos os blocos (SHA-256), raízes de Merkle, assinaturas demonstrativas e conservação de saldos Q_GAIA foram conferidos.
@@ -147,28 +167,78 @@
 
   <script src="blockchain.js"></script>
   <script>
+    const PRIMARY_MINT_SET = new Set(['floresta', 'rio', 'biodiversidade', 'solo']);
+    const GOVERNANCE_SET = new Set(['governanca']);
+
     async function sha256Browser(str) {
       if (typeof crypto !== 'undefined' && crypto.subtle) {
-        const buf = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(str));
-        return Array.from(new Uint8Array(buf)).map(b => b.toString(16).padStart(2, '0')).join('');
+        try {
+          const buf = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(str));
+          return Array.from(new Uint8Array(buf)).map(b => b.toString(16).padStart(2, '0')).join('');
+        } catch {
+          return sha256Sync(str);
+        }
       }
       return sha256Sync(str);
     }
 
-    function handleFile(e) {
-      const file = e.target.files[0];
+    function showVerifyError(msg) {
+      const box = document.getElementById('verify-error-box');
+      if (box) {
+        box.textContent = '❌ ' + msg;
+        box.classList.remove('hidden');
+      }
+    }
+
+    function clearVerifyError() {
+      const box = document.getElementById('verify-error-box');
+      if (box) {
+        box.textContent = '';
+        box.classList.add('hidden');
+      }
+    }
+
+    function processFile(file) {
       if (!file) return;
+      clearVerifyError();
       const reader = new FileReader();
       reader.onload = (event) => {
         try {
           const data = JSON.parse(event.target.result);
           runAudit(data);
         } catch (err) {
-          alert('Erro ao interpretar JSON: ' + err.message);
+          showVerifyError('Erro ao interpretar JSON: ' + err.message);
         }
       };
       reader.readAsText(file);
     }
+
+    function handleFile(e) {
+      processFile(e.target.files[0]);
+    }
+
+    // Drag-and-drop funcional na zona de upload
+    (function setupDropZone() {
+      const zone = document.getElementById('drop-zone');
+      if (!zone) return;
+      zone.addEventListener('dragover', (e) => {
+        e.preventDefault();
+        e.stopPropagation();
+        zone.classList.add('drag-active');
+      });
+      zone.addEventListener('dragleave', (e) => {
+        e.preventDefault();
+        e.stopPropagation();
+        zone.classList.remove('drag-active');
+      });
+      zone.addEventListener('drop', (e) => {
+        e.preventDefault();
+        e.stopPropagation();
+        zone.classList.remove('drag-active');
+        const file = e.dataTransfer?.files?.[0];
+        if (file) processFile(file);
+      });
+    })();
 
     function stableSerialize(v) {
       if (v === null || typeof v !== 'object') return JSON.stringify(v);
@@ -238,10 +308,11 @@
     }
 
     async function runAudit(data) {
+      clearVerifyError();
       const t0 = performance.now();
       const chain = data.chain;
       if (!chain || !Array.isArray(chain)) {
-        alert('Formato de cadeia inválido.');
+        showVerifyError('Formato de cadeia inválido (esperado JSON contendo array "chain").');
         return;
       }
 
@@ -285,9 +356,10 @@
           hashOk = (recomputed === b.hash);
         }
 
-        // 3. Merkle Root, Assinaturas e Replay Contábil
+        // 3. Merkle Root, Assinaturas, EcoScore (PRO-07) e Replay Contábil
         let merkleOk = true;
         let sigsOk = true;
+        let ecoScoreOk = true;
 
         if (b.transactions && b.transactions.length > 0) {
           const txHashes = [];
@@ -299,6 +371,8 @@
             if (amt < 0 || Number.isNaN(amt)) {
               ledgerValid = false;
               ledgerError = `Transação com valor inválido no bloco #${b.index}`;
+            } else if (GOVERNANCE_SET.has(tx.type)) {
+              // Governança não altera saldos monetários Q_GAIA
             } else if (tx.type === 'queima') {
               if ((replayedBalances[orig] || 0) < amt) {
                 ledgerValid = false;
@@ -307,7 +381,7 @@
               replayedBalances[orig] = (replayedBalances[orig] || 0) - amt;
               replayedSupply -= amt;
             } else if (
-              tx.type === 'floresta' ||
+              PRIMARY_MINT_SET.has(tx.type) ||
               orig === '0x0000_MINT_GENESIS' ||
               orig.startsWith('Fundo-Nacional') ||
               orig.startsWith('Genesis-')
@@ -329,6 +403,15 @@
             txHashes.push(sha256Sync(sigCheck.canon));
           }
 
+          if (i > 0 && typeof BioTransaction === 'function') {
+            const txObjs = b.transactions.map(t => new BioTransaction(t));
+            const ecoSum = txObjs.reduce((s, t) => s + t.ecologicalWeight(), 0);
+            const expectedEco = +(ecoSum / txObjs.length).toFixed(2);
+            if (Math.abs(expectedEco - Number(b.ecologicalScore)) > 0.05) {
+              ecoScoreOk = false;
+            }
+          }
+
           let level = txHashes;
           while (level.length > 1) {
             const next = [];
@@ -342,10 +425,14 @@
           merkleOk = (level[0] === b.merkleRoot);
         }
 
-        const blockPassed = linkOk && hashOk && merkleOk && sigsOk;
+        const blockPassed = linkOk && hashOk && merkleOk && sigsOk && ecoScoreOk;
         if (!blockPassed) {
           allValid = false;
-          if (!failureReason) failureReason = `Violação detectada no bloco #${b.index}`;
+          if (!failureReason) {
+            failureReason = !ecoScoreOk
+              ? `EcoScore adulterado no bloco #${b.index}`
+              : `Violação detectada no bloco #${b.index}`;
+          }
         }
 
         // Construção segura via DOM APIs (sem innerHTML em dados externos)
@@ -412,8 +499,8 @@
         statusCard.style.background = 'rgba(52, 211, 100, 0.08)';
         statusIcon.textContent = '🛡️';
         statusText.style.color = 'var(--green)';
-        statusText.textContent = 'CADEIA SIMULADA CONSISTENTE (VERIFICAÇÃO CLIENT-SIDE)';
-        statusDesc.textContent = `Conferidos ${chain.length} blocos e ${totalTxs} transações (SHA-256 + Merkle + MAC demonstrativo por semente de conta). Saldo circulante reexecutado: ${replayedSupply.toLocaleString('pt-BR')} Q_GAIA.`;
+        statusText.textContent = 'INTEGRIDADE ESTRUTURAL DOS HASHES VERIFICADA (AMBIENTE SIMULADO)';
+        statusDesc.textContent = `Conferidos ${chain.length} blocos e ${totalTxs} transações (SHA-256 via Web Crypto API + Merkle + MAC demonstrativo por semente de conta). Saldo circulante reexecutado: ${replayedSupply.toLocaleString('pt-BR')} Q_GAIA.`;
       } else {
         statusCard.style.borderColor = 'var(--red)';
         statusCard.style.background = 'rgba(239, 68, 68, 0.1)';

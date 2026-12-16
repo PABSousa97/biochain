@@ -1223,3 +1223,188 @@ body {
   line-height: 1.5;
 }
 
+/* ═══════════ UX BLOCKCHAIN & ANTI-SYBIL CONTROLS ═══════════ */
+.btn-link-muted {
+  background: transparent;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  color: var(--teal);
+  font-size: 11px;
+  font-weight: 600;
+  padding: 2px 8px;
+  cursor: pointer;
+  transition: all 0.2s;
+  font-family: inherit;
+}
+.btn-link-muted:hover {
+  border-color: var(--teal);
+  background: rgba(45, 212, 191, 0.12);
+}
+
+.tx-context-hint {
+  background: rgba(45, 212, 191, 0.06);
+  border: 1px solid rgba(45, 212, 191, 0.25);
+  border-left: 3px solid var(--teal);
+  border-radius: var(--radius-sm);
+  padding: 9px 11px;
+  margin-bottom: 12px;
+  font-size: 11.5px;
+  color: var(--text2);
+  line-height: 1.45;
+}
+.tx-context-hint.warn {
+  background: rgba(251, 191, 36, 0.08);
+  border-color: rgba(251, 191, 36, 0.35);
+  border-left-color: var(--gold);
+  color: #fde68a;
+}
+.tx-context-hint.error {
+  background: rgba(239, 68, 68, 0.1);
+  border-color: rgba(239, 68, 68, 0.4);
+  border-left-color: var(--red);
+  color: #fca5a5;
+}
+.tx-context-hint.ok {
+  background: rgba(52, 211, 100, 0.08);
+  border-color: rgba(52, 211, 100, 0.3);
+  border-left-color: var(--green);
+  color: #bbf7d0;
+}
+
+.mempool-item {
+  align-items: center;
+}
+.mempool-item-remove {
+  background: transparent;
+  border: 1px solid rgba(239, 68, 68, 0.25);
+  color: #fca5a5;
+  border-radius: 6px;
+  width: 24px;
+  height: 24px;
+  display: grid;
+  place-items: center;
+  font-size: 11px;
+  cursor: pointer;
+  flex-shrink: 0;
+  transition: all 0.2s;
+}
+.mempool-item-remove:hover {
+  background: rgba(239, 68, 68, 0.2);
+  border-color: var(--red);
+}
+
+.btn-pulse {
+  animation: btn-glow-pulse 1.2s ease-in-out 2;
+  border-color: var(--green) !important;
+}
+@keyframes btn-glow-pulse {
+  0%, 100% { box-shadow: 0 0 0 0 rgba(52, 211, 100, 0.4); }
+  50% { box-shadow: 0 0 0 8px rgba(52, 211, 100, 0); }
+}
+
+.sybil-alert-banner {
+  background: rgba(251, 191, 36, 0.12);
+  border: 1px solid rgba(251, 191, 36, 0.45);
+  border-left: 4px solid var(--gold);
+  border-radius: var(--radius-sm);
+  padding: 10px 12px;
+  margin-bottom: 12px;
+  font-size: 11.5px;
+  color: #fde68a;
+  line-height: 1.5;
+}
+
+.subnode-form-panel {
+  margin-top: 12px;
+  padding: 12px;
+  background: var(--bg2);
+  border: 1px solid var(--border2);
+  border-radius: var(--radius-sm);
+}
+.subnode-form-title {
+  font-size: 11px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: var(--teal);
+  margin-bottom: 10px;
+}
+.subnode-form-error {
+  background: rgba(239, 68, 68, 0.14);
+  border: 1px solid rgba(239, 68, 68, 0.4);
+  color: #fca5a5;
+  font-size: 11px;
+  padding: 6px 8px;
+  border-radius: 6px;
+  margin-top: 4px;
+}
+.node-item-meta {
+  font-size: 10px;
+  color: var(--text3);
+  font-family: 'JetBrains Mono', monospace;
+  margin-top: 2px;
+}
+.node-cap-pill {
+  font-size: 9px;
+  font-weight: 700;
+  padding: 1px 5px;
+  border-radius: 4px;
+  background: rgba(251, 191, 36, 0.2);
+  color: var(--gold);
+  border: 1px solid rgba(251, 191, 36, 0.4);
+  margin-left: 4px;
+}
+
+/* ═══════════ PAINEL DE SENSIBILIDADE VPL ═══════════ */
+.sensitivity-panel {
+  background: var(--surface2);
+  border: 1px solid var(--border2);
+  padding: 24px;
+  margin-bottom: 24px;
+}
+.sensitivity-grid {
+  display: grid;
+  grid-template-columns: 1fr 1.15fr;
+  gap: 24px;
+  align-items: start;
+}
+@media (max-width: 960px) {
+  .sensitivity-grid { grid-template-columns: 1fr; }
+}
+.sensitivity-controls {
+  background: var(--bg2);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  padding: 16px;
+}
+.sensitivity-visual {
+  display: flex;
+  flex-direction: column;
+}
+.sens-verdict-banner {
+  padding: 10px 14px;
+  border-radius: var(--radius-sm);
+  font-size: 12.5px;
+  font-weight: 700;
+  margin-bottom: 12px;
+  border: 1px solid var(--border);
+  line-height: 1.45;
+}
+.sens-verdict-banner.win {
+  background: rgba(52, 211, 100, 0.12);
+  border-color: rgba(52, 211, 100, 0.45);
+  color: #86efac;
+}
+.sens-verdict-banner.lose {
+  background: rgba(239, 68, 68, 0.12);
+  border-color: rgba(239, 68, 68, 0.45);
+  color: #fca5a5;
+}
+.sens-chart-box {
+  background: rgba(0, 0, 0, 0.28);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  padding: 12px;
+}
+
+

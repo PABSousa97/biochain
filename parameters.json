@@ -160,6 +160,15 @@
       "data": "2026-01-01",
       "intervalo": [0.15, 0.33],
       "categoria": "PROPOSTA"
+    },
+    "HORIZONTE_ANOS": {
+      "valor": 10,
+      "unidade": "anos",
+      "descricao": "Horizonte temporal padrão para cálculo do Valor Presente Líquido (VPL)",
+      "fonte": "Modelagem Econômica BioChain",
+      "data": "2026-01-01",
+      "intervalo": [5, 20],
+      "categoria": "SIMULADO"
     }
   }
 }

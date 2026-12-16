@@ -1,4 +1,4 @@
-# 🌿 BioChain: Política Pública para a Tecnocracia Biocêntrica Brasileira
+# 🌿 BioChain: Política Pública para a Tecnodemocracia Biocêntrica Brasileira
 
 > *"O Brasil não precisa copiar modelos. O Brasil É o modelo — se aprender a governar o que já tem."*
 
@@ -76,7 +76,7 @@ O **Método Brasiliano** é uma epistemologia política aplicada ao design insti
 
 ### 2.3 Biocêntrica vs. Antropocêntrica
 
-A Tecnocracia Biocêntrica proposta pela BioChain inverte a hierarquia de valor:
+A Tecnodemocracia Biocêntrica proposta pela BioChain inverte a hierarquia de valor:
 
 ```
 Modelo Antropocêntrico (atual):
@@ -176,10 +176,9 @@ As decisões de política são tomadas por **propostas on-chain**, votadas propo
 
 A **RBE** é o mecanismo de inclusão social:
 
-- Cada guardião de floresta (indígena, quilombola, agricultor familiar, ribeirinho) recebe GAIA tokens mensalmente
-- Valor calculado por: `área_preservada × ecológical_weight × fator_bioma`
-- Convertível em real via sistema bancário integrado (Open Finance + BioChain)
-- Piso inicial: 50% do salário mínimo nacional vezes o fator de estresse do bioma por família guardiã
+- Cada guardião de floresta (indígena, quilombola, agricultor familiar, ribeirinho) recebe remuneração calculada pela fórmula `RBE = 0,5·SM + (h·π·Ω·IIE·E) / N` (piso social incondicional de 50% do SM + parcela territorial condicional de PSA ponderada pelo fator do bioma Ω e pelo IIE, com teto prudencial na parcela de PSA).
+- Repasse auditável via sistema financeiro público na Fase 1 (Pix / Caixa Econômica Federal) e arquitetura agnóstica para interoperabilidade na Fase 2 (conforme revisão de escopo de moeda digital do Banco Central).
+- Valor de referência do piso incondicional proposto: 50% do Salário Mínimo Nacional (`R$ 810,50` com base no SM 2026 de `R$ 1.621,00`), isolado da parcela variável de preservação (`π = R$ 12,50/ha·mês`, premissa paramétrica sob amparo geral da Lei nº 14.119/2021).
 
 ---
 
@@ -381,7 +380,7 @@ O **Método Brasiliano** é a chave epistemológica: não importamos uma soluç�
 ---
 
 **Documento elaborado com base em:**
-- BioChain — [psousa22.github.io/biochain](https://psousa22.github.io/biochain/)
+- BioChain — [pabsousa97.github.io/biochain](https://pabsousa97.github.io/biochain/)
 - IPCC AR6 (2023) — Sixth Assessment Report
 - Protocolo de Nagoya (CDB)
 - Lei 14.119/2021 — Política Nacional de Pagamento por Serviços Ambientais

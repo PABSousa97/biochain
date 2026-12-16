@@ -5,11 +5,67 @@
 
 'use strict';
 
+// ─── Fonte Única de Verdade (Item 4.1 — BIOCHAIN_PARAMS) ─────
+const BIOCHAIN_PARAMS = {
+  SM_2026: 1621.00,              // Salário Mínimo 2026 (R$/mês) [NORMATIVO]
+  PISO_RBE: 810.50,              // 50% SM 2026 — piso social incondicional B0 (Art. 14) [PROPOSTA]
+  PSA_HA_MES: 12.50,             // π — premissa paramétrica mensal (Lei 14.119/2021) [PROPOSTA]
+  MAX_PSA_FAMILIA: 2500.00,      // Teto prudencial apenas da parcela PSA por família/mês [PROPOSTA]
+  GAIA_BRL: 6.00,                // V_GAIA primário de referência (R$/Q_GAIA) [SIMULADO]
+  CO2_MERCADO_T: 47.00,          // Preço voluntário de mercado (R$/tCO2e) [ESTIMADO]
+  CO2_HA_ANO: 3.20,              // Sequestro médio nacional (tCO2e/ha·ano) [ESTIMADO]
+  LEAKAGE_FACTOR: 0.30,          // Vazamento contrafactual residual (30%) [ESTIMADO]
+  TAXA_DESCONTO_SOCIAL: 0.065,   // Taxa de desconto social r = 6,5% a.a. (IPEA) [ESTIMADO]
+  HORIZONTE_ANOS: 10,            // Horizonte temporal T = 10 anos [SIMULADO]
+  BETA_RESTAURACAO: 0.25,        // Bônus de restauração ativa no EcoScore [PROPOSTA]
+  PHI_SUBLINEAR: 0.85,           // Expoente sublinear após agregação por controlador [PROPOSTA]
+  SYBIL_CAP_SHARE: 0.25,         // Teto não-circular de 25% por controlador efetivo [PROPOSTA]
+  IIE_THRESHOLD_SUSPEND: 0.60,   // Limiar mínimo de IIE (Disjuntor Biocêntrico) [PROPOSTA]
+  VPL_FLUXOS: {
+    PREDATORY: [1400, 350, 350, 350, 180, 180, 180, 50, 50, 50, 50],
+    CUSTODIA_BASE: [-150, 270, 270, 270, 270, 270, 270, 270, 270, 270, 270],
+    BREAKEVEN: [-150, 416, 416, 416, 416, 416, 416, 416, 416, 416, 416],
+    BIOCHAIN_COND: [-150, 1870, 1870, 1870, 1870, 1870, 1870, 1870, 1870, 1870, 1870],
+    CUSTODIA_CUSTO_T0: -150,
+    CUSTODIA_MONIT_ANUAL: 30,
+    CORTE_RASO_BRUTO_T0: 1800,
+    PREPARO_T0: -400
+  },
+  BIOME_OMEGA: (typeof window !== 'undefined' && window.BIOME_STRESS_FACTORS) ? window.BIOME_STRESS_FACTORS : {
+    'Amazônia': 1.20,
+    'Cerrado': 1.25,
+    'Mata Atlântica': 1.40,
+    'Pantanal': 1.35,
+    'Caatinga': 1.30,
+    'Pampa': 1.15,
+    'Zona Costeira e Marinha': 1.25
+  },
+  CO2_HA_ANO_BIOMA: {
+    'Amazônia': 3.80,
+    'Cerrado': 2.10,
+    'Mata Atlântica': 3.20,
+    'Pantanal': 2.80,
+    'Caatinga': 1.50,
+    'Pampa': 1.20,
+    'Zona Costeira e Marinha': 4.10
+  },
+  Y0_BIOMA: {
+    'Amazônia': 0.018,
+    'Cerrado': 0.021,
+    'Mata Atlântica': 0.009,
+    'Pantanal': 0.014,
+    'Caatinga': 0.016,
+    'Pampa': 0.012,
+    'Zona Costeira e Marinha': 0.010
+  }
+};
+const PARAMS = BIOCHAIN_PARAMS;
+
 // ─── State ────────────────────────────────────────────────
 let blockchain;
 let selectedBlockIndex = null;
 
-const nodes = [
+const INITIAL_NODES = [
   { name: 'Guardian-Amazônia-0x1A',        controllerId: 'Consorcio-AMZ', stake: 5400, area: 5400, iie: 0.94, restauracao: 0.35, biome: 'Amazônia' },
   { name: 'Guardian-Cerrado-0x2B',         controllerId: 'Consorcio-CER', stake: 4100, area: 4100, iie: 0.88, restauracao: 0.25, biome: 'Cerrado' },
   { name: 'Guardian-Mata-Atlantica-0x3C',  controllerId: 'Consorcio-MAT', stake: 3800, area: 3800, iie: 0.86, restauracao: 0.45, biome: 'Mata Atlântica' },
@@ -18,6 +74,7 @@ const nodes = [
   { name: 'Guardian-Pampa-0x6F',           controllerId: 'Consorcio-PAM', stake: 2900, area: 2900, iie: 0.85, restauracao: 0.20, biome: 'Pampa' },
   { name: 'Guardian-Costeiro-0x70',        controllerId: 'Consorcio-COS', stake: 3500, area: 3500, iie: 0.91, restauracao: 0.30, biome: 'Zona Costeira e Marinha' }
 ];
+let nodes = INITIAL_NODES.map(n => ({ ...n }));
 
 const TYPE_ICONS = {
   floresta: '🌳', rio: '🌊', biodiversidade: '🦋',
@@ -154,7 +211,7 @@ const BIOME_MAP_INFO = {
   }
 };
 
-const PROPOSALS = [
+const INITIAL_PROPOSALS = [
   {
     id: 'p1', title: 'PSA Universal — Pagamento por Serviços Ambientais',
     desc: 'Tokenizar 50M ha de vegetação nativa e distribuir GAIA tokens para guardiões locais.',
@@ -166,11 +223,12 @@ const PROPOSALS = [
     yes: 85, no: 10, userVotesYes: 0, userVotesNo: 0
   },
   {
-    id: 'p3', title: 'Oráculos de IA  (INPE/MapBiomas)',
+    id: 'p3', title: 'Oráculos de IA (INPE/MapBiomas)',
     desc: 'Hospedar modelos de visão computacional ambiental em infraestrutura pública do SERPRO/RNP.',
     yes: 94, no: 4, userVotesYes: 0, userVotesNo: 0
   }
 ];
+let PROPOSALS = INITIAL_PROPOSALS.map(p => ({ ...p }));
 
 const BIOMES_DATA = [
   {
@@ -281,7 +339,7 @@ const DOCS_DATA = {
       <p>Documento formal de arquitetura DLT, modelagem matemática do consenso e teoria dos jogos.</p>
       <h3>Tópicos Técnicos:</h3>
       <ul>
-        <li><b>Consenso Proof-of-Ecology & VRF:</b> Função de validação sublinear (P_i ∝ S_i^0.85) com salvaguardas contra manipulação autodeclarada (Lei de Goodhart).</li>
+        <li><b>Consenso Proof-of-Ecology & VRF:</b> Agregação prévia por controlador efetivo (<code>S_e = ∑ S_j</code>), função côncava sublinear (<code>φ = 0,85</code>), teto não-circular de 25% e salvaguardas contra manipulação autodeclarada (Lei de Goodhart).</li>
         <li><b>Oráculos Bayesianos Multimodais:</b> Reconciliação entre imagens orbitais e sensores terrestres com meta P ≥ 97.5% balanceando custos de erro falso-positivo.</li>
         <li><b>Teoria dos Jogos & Hipóteses Falseáveis (H1–H5):</b> Análise paramétrica do VPL da conservação frente ao custo de oportunidade da terra e grilagem.</li>
         <li><b>Smart Contract Solidity:</b> Arquitetura do contrato de custódia e máquina de estados de ativos (Issued, Active, Transferred, Suspended, Retired).</li>
@@ -294,26 +352,33 @@ const DOCS_DATA = {
 // ─── Init ─────────────────────────────────────────────────
 async function init() {
   await loadParameters();
+  hydrateDataBindings();
 
   blockchain = new BioBlockchain();
   if (blockchain.ready) await blockchain.ready;
   else await sleep(100);
+
+  // Sincroniza estado inicial (Item 3.3): Bloco #1 demonstrativo válido on-chain
+  await seedDemoData();
 
   renderNodes();
   renderGovernance();
   renderBiomes();
   calculateRBE();
   selectBiomeFromMap('amz');
-  setWalletProfile('guardian');
+  setWalletProfile('guardian', true);
   calculateInteractivePoE();
   renderPoENodesTable();
   renderDynamicVPL();
+  renderSensitivityAnalysis();
 
-  log('BioChain inicializada · Bloco Gênesis criado', 'success');
+  log('BioChain inicializada · Bloco Gênesis + Bloco #1 sincronizados', 'success');
   log('Tecnodemocracia Biocêntrica · Consenso Proof-of-Ecology ativo', 'success');
 
   renderChain();
+  renderMempool();
   updateStats();
+  updateTxFormUX();
 
   // Inicia telemetria periódica simulada dos oráculos
   setInterval(simulateOracleTelemetry, 5000);
@@ -401,18 +466,85 @@ function switchTab(tabId, pushHistory = true) {
     renderPoENodesTable();
   } else if (tabId === 'politica' || tabId === 'narcisidio') {
     renderDynamicVPL();
+    if (tabId === 'narcisidio') renderSensitivityAnalysis();
+  } else if (tabId === 'dlt') {
+    updateTxFormUX();
+    renderNodes();
   }
 
   log(`Navegação: Módulo "${tabId.toUpperCase()}" ativado`, 'info');
 }
 
-// ─── Seed Demo Data ───────────────────────────────────────
+function validateStepFromOnboarding() {
+  switchTab('dlt');
+  if (blockchain && blockchain.pendingTransactions && blockchain.pendingTransactions.length > 0) {
+    setTimeout(mineBlock, 250);
+  } else {
+    showToast('⚠️ A Mempool está vazia. Adicione uma transação (ou simule um lote RBE na Etapa 1) antes de validar o bloco.', 'warn');
+    setTimeout(() => {
+      document.getElementById('card-tx')?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      document.getElementById('btn-add-tx')?.focus();
+    }, 150);
+  }
+}
+
+// ─── Seed Demo Data (Bloco #1 Válido e Sincronizado — Item 3.3) ─
 async function seedDemoData() {
   const txs = [
-    new BioTransaction({ type: 'floresta', origin: 'Guardian-Amazônia-0x1A', destination: 'Comunidade-Caiapó-0x2B', amount: 2000, area: 500, co2: 320, metadata: { bioma: 'Amazônia', sensor: 'INPE-DETER-AMZ' } }),
-    new BioTransaction({ type: 'carbono', origin: 'Guardian-Cerrado-0x2B', destination: 'Mercado-GAIA-Verde', amount: 800, area: 200, co2: 95, metadata: { bioma: 'Cerrado' } }),
-    new BioTransaction({ type: 'renda', origin: 'Fundo-Nacional-RBE', destination: 'Comunidade-Xingu-0x5E', amount: 1200, area: 150, co2: 60, metadata: { bioma: 'Amazônia' } }),
-    new BioTransaction({ type: 'queima', origin: 'Indústria-Descarbonizada-0x99', destination: '0x0000_BURN_ADDRESS', amount: 300, area: 0, co2: 300, metadata: { motivo: 'Compensação de Emissões 2026' } })
+    new BioTransaction({
+      type: 'floresta',
+      origin: '0x0000_MINT_GENESIS',
+      destination: 'Guardian-Amazônia-0x1A',
+      amount: 2400,
+      area: 640,
+      co2: 2400,
+      metadata: { bioma: 'Amazônia', oracleId: 'INPE-DETER-AMZ-01', dataHash: '0xgenesis_amz_01' }
+    }),
+    new BioTransaction({
+      type: 'floresta',
+      origin: '0x0000_MINT_GENESIS',
+      destination: 'Guardian-Cerrado-0x2B',
+      amount: 1500,
+      area: 720,
+      co2: 1500,
+      metadata: { bioma: 'Cerrado', oracleId: 'INPE-DETER-CR-04', dataHash: '0xgenesis_cer_01' }
+    }),
+    new BioTransaction({
+      type: 'carbono',
+      origin: 'Guardian-Cerrado-0x2B',
+      destination: 'Indústria-Descarbonizada-0x99',
+      amount: 1500,
+      area: 720,
+      co2: 0,
+      metadata: { bioma: 'Cerrado', motivo: 'Transferência de créditos de carbono verificados' }
+    }),
+    new BioTransaction({
+      type: 'renda',
+      origin: 'Fundo-Nacional-RBE-STN',
+      destination: 'Comunidade-Xingu-0x5E',
+      amount: 1200,
+      area: 150,
+      co2: 1200,
+      metadata: { bioma: 'Amazônia', familias: 12, canal: 'Pix-ContaSocial-Fase1', oracleId: 'INPE-DETER-AMZ-01', dataHash: '0xgenesis_rbe_01' }
+    }),
+    new BioTransaction({
+      type: 'floresta',
+      origin: '0x0000_MINT_GENESIS',
+      destination: 'Tribunal-Contas-Uniao-0x01',
+      amount: 500,
+      area: 160,
+      co2: 500,
+      metadata: { bioma: 'Mata Atlântica', oracleId: 'INPE-SIRENE-MA-02', dataHash: '0xgenesis_tcu_01' }
+    }),
+    new BioTransaction({
+      type: 'queima',
+      origin: 'Indústria-Descarbonizada-0x99',
+      destination: '0x0000_BURN_ADDRESS',
+      amount: 300,
+      area: 0,
+      co2: 0,
+      metadata: { bioma: 'Cerrado', motivo: 'Compensação de Emissões 2026', co2Compensado: 300 }
+    })
   ];
   txs.forEach(tx => blockchain.addTransaction(tx));
 
@@ -422,7 +554,7 @@ async function seedDemoData() {
   await blockchain.mineBlock('Guardian-Amazônia-0x1A', () => {});
   blockchain.difficulty = oldDiff;
 
-  log(`Bloco #1 minerado · 4 transações de custódia e queima confirmadas`, 'success');
+  log('Bloco #1 validado · 6 transações iniciais confirmadas (custódia, RBE e aposentadoria)', 'success');
 }
 
 // ─── Render Chain ─────────────────────────────────────────
@@ -481,24 +613,29 @@ function renderChain() {
 
 // ─── Select & Inspect Block ───────────────────────────────
 function selectBlock(index) {
+  const block = blockchain?.chain?.[index];
+  if (!block) return;
   selectedBlockIndex = index;
   renderChain();
-  const block = blockchain.chain[index];
   const content = document.getElementById('inspector-content');
+  if (!content) return;
   const isGenesis = index === 0;
 
   let txHTML = '';
   if (block.transactions.length) {
-    txHTML = block.transactions.map(tx => `
+    txHTML = block.transactions.map(tx => {
+      const oracleTag = tx.metadata?.oracleId ? ` · 📡 ${esc(tx.metadata.oracleId)}` : '';
+      return `
       <div class="inspector-tx">
-        <div class="inspector-tx-type">${TYPE_ICONS[tx.type] || '📦'} ${esc(tx.type).toUpperCase()} · ${tx.amount} GAIA</div>
+        <div class="inspector-tx-type">${TYPE_ICONS[tx.type] || '📦'} ${esc(tx.type).toUpperCase()} · ${Number(tx.amount).toLocaleString('pt-BR')} Q_GAIA</div>
         <div class="inspector-tx-detail">
           <b>De:</b> ${esc(tx.origin)}<br/>
           <b>Para:</b> ${esc(tx.destination)}<br/>
-          <b>Área:</b> ${tx.area} ha &nbsp;|&nbsp; <b>CO₂:</b> ${tx.co2} tC<br/>
+          <b>Área:</b> ${Number(tx.area || 0).toLocaleString('pt-BR')} ha &nbsp;|&nbsp; <b>CO₂e:</b> ${Number(tx.co2 || 0).toLocaleString('pt-BR')} tCO₂e${oracleTag}<br/>
           <b>ID:</b> <span style="font-family:'JetBrains Mono',monospace;font-size:10px">${esc(tx.id)}</span>
         </div>
-      </div>`).join('');
+      </div>`;
+    }).join('');
   } else {
     txHTML = '<p class="empty-msg">Sem transações neste bloco.</p>';
   }
@@ -506,23 +643,94 @@ function selectBlock(index) {
   const hasQueima = block.transactions.some(tx => tx.type === 'queima');
   const certBtn = hasQueima ? `
     <div style="margin-top: 14px;">
-      <button class="btn btn-secondary btn-sm" style="width: 100%;" onclick="openCertModalForBlock(${index})">
+      <button type="button" class="btn btn-secondary btn-sm" style="width: 100%;" onclick="openCertModalForBlock(${index})">
         <span>📜</span> Visualizar Certificado de Descarbonização
       </button>
     </div>` : '';
 
   content.innerHTML = `
     <div class="inspector-field"><div class="inspector-key">Índice</div><div class="inspector-val">${block.index}</div></div>
-    <div class="inspector-field"><div class="inspector-key">Hash</div><div class="inspector-val">${block.hash}</div></div>
-    <div class="inspector-field"><div class="inspector-key">Hash Anterior</div><div class="inspector-val">${block.previousHash}</div></div>
-    ${!isGenesis ? `<div class="inspector-field"><div class="inspector-key">Merkle Root</div><div class="inspector-val">${block.merkleRoot}</div></div>
+    <div class="inspector-field"><div class="inspector-key">Hash</div><div class="inspector-val">${esc(block.hash)}</div></div>
+    <div class="inspector-field"><div class="inspector-key">Hash Anterior</div><div class="inspector-val">${esc(block.previousHash)}</div></div>
+    ${!isGenesis ? `<div class="inspector-field"><div class="inspector-key">Merkle Root</div><div class="inspector-val">${esc(block.merkleRoot)}</div></div>
     <div class="inspector-field"><div class="inspector-key">Nonce / Dificuldade PoE</div><div class="inspector-val">${block.nonce} / ${block.effectiveDifficulty ? block.effectiveDifficulty() : block.difficulty}</div></div>
     <div class="inspector-field"><div class="inspector-key">Score Ecológico</div><div class="inspector-val">${block.ecologicalScore}</div></div>
-    <div class="inspector-field"><div class="inspector-key">Validador</div><div class="inspector-val">${block.validator}</div></div>` : ''}
+    <div class="inspector-field"><div class="inspector-key">Validador</div><div class="inspector-val">${esc(block.validator)}</div></div>` : ''}
     <div class="inspector-field"><div class="inspector-key">Transações</div></div>
     ${txHTML}
     ${certBtn}
   `;
+}
+
+// ─── Transaction Form UX & Submission ─────────────────────
+function updateTxFormUX(customError = null) {
+  const typeEl = document.getElementById('tx-type');
+  const originEl = document.getElementById('tx-origin');
+  const destEl = document.getElementById('tx-dest');
+  const amountEl = document.getElementById('tx-amount');
+  const hintEl = document.getElementById('tx-context-hint');
+  if (!typeEl || !originEl || !destEl || !hintEl || !blockchain) return;
+
+  const type = typeEl.value;
+  const origin = originEl.value.trim();
+  const amount = parseFloat(amountEl?.value) || 0;
+
+  // Ajuste inteligente do destino padrão ao trocar tipo de transação
+  const defaultDests = ['Comunidade-Caiapó-0x2B', '0x0000_BURN_ADDRESS', 'DAO-BioChain-Brasil'];
+  if (type === 'queima' && defaultDests.includes(destEl.value.trim())) {
+    destEl.value = '0x0000_BURN_ADDRESS';
+  } else if (type === 'governanca' && defaultDests.includes(destEl.value.trim())) {
+    destEl.value = 'DAO-BioChain-Brasil';
+  } else if (type !== 'queima' && type !== 'governanca' && defaultDests.includes(destEl.value.trim())) {
+    destEl.value = 'Comunidade-Caiapó-0x2B';
+  }
+
+  if (customError) {
+    hintEl.className = 'tx-context-hint error';
+    hintEl.innerHTML = `❌ <b>Erro no envio:</b> ${esc(customError)}`;
+    return;
+  }
+
+  const isPrimaryMint = typeof isPrimaryMintTransaction === 'function'
+    ? isPrimaryMintTransaction({ type, origin })
+    : (['floresta', 'rio', 'biodiversidade', 'solo'].includes(type));
+  const isGov = type === 'governanca';
+  const bal = origin ? blockchain.getAvailableBalance(origin) : { confirmed: 0, available: 0, pendingSpend: 0, pendingCredits: 0 };
+
+  if (isGov) {
+    hintEl.className = 'tx-context-hint ok';
+    hintEl.innerHTML = `🗳️ <b>Registro de Governança:</b> Atestação deliberativa na DAO sem débito de tokens Q_GAIA.`;
+  } else if (isPrimaryMint) {
+    const authorized = typeof isAuthorizedEcoIssuer === 'function' ? isAuthorizedEcoIssuer(origin) : true;
+    hintEl.className = authorized ? 'tx-context-hint ok' : 'tx-context-hint warn';
+    hintEl.innerHTML = authorized
+      ? `🌱 <b>Emissão Primária Autorizada:</b> <code>${esc(origin)}</code> emitirá novos créditos <b>Q_GAIA</b> para o destino após validação PoE.`
+      : `⚠️ <b>Atenção:</b> Origem <code>${esc(origin || '—')}</code> precisa iniciar com <code>Guardian-</code> / <code>Fundo-Nacional</code> ou anexar atestação oracular válida.`;
+  } else {
+    const hasFunds = bal.available >= amount;
+    hintEl.className = hasFunds ? 'tx-context-hint' : 'tx-context-hint warn';
+    hintEl.innerHTML = `${type === 'queima' ? '🔥 <b>Aposentadoria (Burn):</b>' : '💸 <b>Transferência / Pagamento:</b>'} Saldo disponível de <code>${esc(origin || '—')}</code>: <b>${bal.available.toLocaleString('pt-BR')} Q_GAIA</b>` +
+      (!hasFunds && amount > 0 ? ` — <i>insuficiente para ${amount.toLocaleString('pt-BR')} Q_GAIA (emita antes ou use conta com saldo)</i>.` : '.');
+  }
+}
+
+function fillTxOracleMetadata() {
+  const origin = document.getElementById('tx-origin')?.value || '';
+  const dataEl = document.getElementById('tx-data');
+  if (!dataEl) return;
+
+  let bioma = 'Amazônia';
+  let oracleId = 'INPE-DETER-AMZ-01';
+  if (origin.includes('Cerrado')) { bioma = 'Cerrado'; oracleId = 'INPE-DETER-CR-04'; }
+  else if (origin.includes('Atlantica')) { bioma = 'Mata Atlântica'; oracleId = 'INPE-SIRENE-MA-02'; }
+  else if (origin.includes('Pantanal')) { bioma = 'Pantanal'; oracleId = 'ANA-TELEMETRIA-PAN-09'; }
+  else if (origin.includes('Caatinga')) { bioma = 'Caatinga'; oracleId = 'INPE-SEMIARIDO-03'; }
+  else if (origin.includes('Pampa')) { bioma = 'Pampa'; oracleId = 'EMBRAPA-PAMPA-01'; }
+  else if (origin.includes('Costeiro')) { bioma = 'Zona Costeira e Marinha'; oracleId = 'MARINHA-ORACULO-07'; }
+
+  const mockHash = '0x' + Array.from({ length: 12 }, () => Math.floor(Math.random() * 16).toString(16)).join('');
+  dataEl.value = JSON.stringify({ bioma, oracleId, dataHash: mockHash });
+  showToast(`📡 Atestação de oráculo ${oracleId} preenchida!`, 'info');
 }
 
 // ─── Add Transaction ──────────────────────────────────────
@@ -536,28 +744,86 @@ function addPendingTransaction() {
   const metaRaw = document.getElementById('tx-data').value.trim();
 
   if (!origin || !destination || isNaN(amount) || amount <= 0) {
-    showToast('⚠️ Preencha todos os campos obrigatórios.', 'warn'); return;
+    const msg = 'Preencha Origem, Destino e Quantidade maior que zero.';
+    updateTxFormUX(msg);
+    showToast('⚠️ ' + msg, 'warn');
+    return;
   }
 
   let metadata = {};
   if (metaRaw) {
-    try { metadata = JSON.parse(metaRaw); } catch { showToast('⚠️ JSON de metadados inválido.', 'warn'); return; }
+    try {
+      metadata = JSON.parse(metaRaw);
+    } catch {
+      const msg = 'JSON de metadados inválido. Use aspas duplas nas chaves.';
+      updateTxFormUX(msg);
+      showToast('⚠️ ' + msg, 'warn');
+      return;
+    }
   }
 
-  const tx = new BioTransaction({ type, origin, destination, amount, area, co2, metadata });
-  blockchain.addTransaction(tx);
+  try {
+    const tx = new BioTransaction({ type, origin, destination, amount, area, co2, metadata });
+    blockchain.addTransaction(tx);
+    renderMempool();
+    updateStats();
+    updateTxFormUX();
+    log(`Tx na Mempool: ${TYPE_ICONS[type] || '📦'} ${type} · ${amount.toLocaleString('pt-BR')} Q_GAIA (${origin.split('-').slice(0,2).join('-')})`, 'success');
+    showToast('✅ Transação adicionada à mempool! Clique em "Validar Bloco (PoE)" para confirmar.', 'success');
+  } catch (err) {
+    updateTxFormUX(err.message);
+    log(`❌ Envio rejeitado na Mempool: ${err.message}`, 'error');
+    showToast(`❌ ${err.message}`, 'error');
+  }
+}
+
+function removePendingTransaction(txId) {
+  if (!blockchain) return;
+  const idx = blockchain.pendingTransactions.findIndex(t => t.id === txId);
+  if (idx === -1) return;
+  const [removed] = blockchain.pendingTransactions.splice(idx, 1);
+
+  // Se for voto quadrático ainda pendente, estorna os créditos de voz correspondentes
+  if (removed.type === 'governanca' && removed.metadata?.proposta) {
+    const prop = PROPOSALS.find(p => p.id === removed.metadata.proposta);
+    if (prop) {
+      if (removed.metadata.tipo === 'voto_quadratico_favoravel' && prop.userVotesYes > 0) {
+        const refund = 2 * prop.userVotesYes - 1;
+        voiceBudget += refund;
+        prop.userVotesYes -= 1;
+        prop.yes = Math.max(0, prop.yes - 1);
+      } else if (removed.metadata.tipo === 'voto_quadratico_contrario' && prop.userVotesNo > 0) {
+        const refund = 2 * prop.userVotesNo - 1;
+        voiceBudget += refund;
+        prop.userVotesNo -= 1;
+        prop.no = Math.max(0, prop.no - 1);
+      }
+      renderGovernance();
+    }
+  }
+
   renderMempool();
-  log(`Tx na Mempool: ${TYPE_ICONS[type]} ${type} · ${amount} GAIA (${origin.split('-').slice(0,2).join('-')})`, 'success');
-  showToast(`✅ Transação adicionada à mempool!`, 'success');
+  updateStats();
+  updateTxFormUX();
+  log(`Transação pendente removida da Mempool (${removed.type} · ${removed.amount} Q_GAIA)`, 'info');
+  showToast('↩️ Transação removida da Mempool.', 'info');
+}
+
+function clearMempool() {
+  if (!blockchain || !blockchain.pendingTransactions.length) return;
+  const ids = blockchain.pendingTransactions.map(t => t.id);
+  ids.forEach(id => removePendingTransaction(id));
 }
 
 function renderMempool() {
   const list = document.getElementById('mempool-list');
   const badge = document.getElementById('mempool-badge');
   const mineBtn = document.getElementById('btn-mine');
+  const clearBtn = document.getElementById('btn-clear-mempool');
   const txs = blockchain.pendingTransactions;
   badge.textContent = txs.length;
-  mineBtn.disabled = txs.length === 0;
+  mineBtn.disabled = txs.length === 0 || blockchain._mining;
+  if (clearBtn) clearBtn.classList.toggle('hidden', txs.length === 0);
 
   if (!txs.length) {
     list.innerHTML = '<p class="empty-msg">Nenhuma transação pendente.</p>';
@@ -569,16 +835,21 @@ function renderMempool() {
       <div class="mempool-item-icon">${TYPE_ICONS[tx.type] || '📦'}</div>
       <div class="mempool-item-body">
         <div class="mempool-item-type">${esc(tx.type).toUpperCase()}</div>
-        <div class="mempool-item-route">${esc(truncate(tx.origin, 22))} → ${esc(truncate(tx.destination, 22))}</div>
-        <div class="mempool-item-amount">${tx.amount} GAIA · ${tx.co2} tCO₂</div>
+        <div class="mempool-item-route">${esc(truncate(tx.origin, 20))} → ${esc(truncate(tx.destination, 20))}</div>
+        <div class="mempool-item-amount">${Number(tx.amount).toLocaleString('pt-BR')} ${tx.type === 'governanca' ? 'voto(s)' : 'Q_GAIA'} · ${Number(tx.co2 || 0).toLocaleString('pt-BR')} tCO₂e</div>
       </div>
+      <button type="button" class="mempool-item-remove" onclick="removePendingTransaction('${esc(tx.id)}')" title="Remover transação da Mempool" aria-label="Remover transação da Mempool">✕</button>
     </div>
   `).join('');
 }
 
 // ─── Mine Block ───────────────────────────────────────────
 async function mineBlock() {
-  if (!blockchain.pendingTransactions.length || blockchain._mining) return;
+  if (!blockchain || blockchain._mining) return;
+  if (!blockchain.pendingTransactions.length) {
+    showToast('⚠️ Nenhuma transação na Mempool para validar.', 'warn');
+    return;
+  }
   const mineBtn = document.getElementById('btn-mine');
   if (mineBtn) mineBtn.disabled = true;
 
@@ -595,8 +866,6 @@ async function mineBlock() {
   const validator = vrfResult.validator;
   const vrfProof = vrfResult.vrfProof || 'VRF_0x00000000';
   const vrfDraw = parseFloat(vrfResult.draw) || 0;
-  // E3: SHA-256(hash_anterior|época) é deterministicamente previsível (sem chave secreta)
-  // VRF real requer par de chaves e prova verificável (RFC 9381 / ECVRF)
   status.textContent = `Sorteio (hash-based demonstrativo): ${validator}`;
 
   const progressInterval = setInterval(() => {
@@ -614,25 +883,27 @@ async function mineBlock() {
     progress.style.width = '100%';
     hashEl.textContent = `Hash: 0x${block.hash.slice(0, 16)}... | VRF: ${vrfProof.slice(-16)}`;
 
-    await sleep(500);
-    modal.classList.add('hidden');
-    progress.style.width = '0%';
+    await sleep(450);
 
     renderChain();
-    renderMempool();
     updateStats();
     selectBlock(block.index);
+    updateTxFormUX();
 
     if (block.transactions.some(t => t.type === 'queima')) {
-      setTimeout(() => openCertModalForBlock(block.index), 500);
+      setTimeout(() => openCertModalForBlock(block.index), 400);
     }
 
-    log(`⛏️ Bloco #${block.index} minerado por ${validator} · VRF: ${vrfProof.slice(-16)} (draw=${vrfDraw.toFixed(4)}, ϕ=0.85) · Score PoE: ${block.ecologicalScore}`, 'success');
-    showToast(`⛏️ Bloco #${block.index} minerado com sucesso!`, 'success');
+    log(`⛏️ Bloco #${block.index} validado por ${validator} · VRF: ${vrfProof.slice(-16)} (draw=${vrfDraw.toFixed(4)}, ϕ=0.85) · Score PoE: ${block.ecologicalScore}`, 'success');
+    showToast(`⛏️ Bloco #${block.index} validado com sucesso!`, 'success');
   } catch (e) {
+    showToast('❌ Erro ao validar bloco: ' + e.message, 'error');
+    log('❌ Falha na validação de bloco: ' + e.message, 'error');
+  } finally {
     clearInterval(progressInterval);
     modal.classList.add('hidden');
-    showToast('❌ Erro ao validar bloco: ' + e.message, 'error');
+    progress.style.width = '0%';
+    renderMempool();
   }
 }
 
@@ -697,17 +968,37 @@ function simulateTamper() {
 
 // ─── Reset Chain ──────────────────────────────────────────
 async function resetChain() {
-  blockchain = new BioBlockchain();
-  if (blockchain.ready) await blockchain.ready;
-  await seedDemoData();
-  renderChain();
-  renderMempool();
-  updateStats();
-  document.querySelectorAll('.block-card').forEach(c => c.classList.remove('tampered'));
-  const statusEl = document.getElementById('chain-status');
-  if (statusEl) statusEl.innerHTML = '<span class="dot green"></span> Chain Válida';
-  showToast('🔄 Cadeia restaurada para o estado demonstrativo original!', 'info');
-  log('Blockchain reiniciada para estado demonstrativo original', 'info');
+  try {
+    selectedBlockIndex = null;
+    nodes = INITIAL_NODES.map(n => ({ ...n }));
+    PROPOSALS = INITIAL_PROPOSALS.map(p => ({ ...p }));
+    voiceBudget = 100;
+
+    blockchain = new BioBlockchain();
+    if (blockchain.ready) await blockchain.ready;
+    await seedDemoData();
+
+    renderChain();
+    renderMempool();
+    renderNodes();
+    renderPoENodesTable();
+    renderGovernance();
+    updateStats();
+    updateTxFormUX();
+
+    const inspEl = document.getElementById('inspector-content');
+    if (inspEl) inspEl.innerHTML = '<p class="empty-msg">Clique em um bloco para inspecioná-lo.</p>';
+    const redBox = document.getElementById('redteam-result-box');
+    if (redBox) { redBox.className = 'redteam-result-box'; redBox.innerHTML = ''; }
+
+    document.querySelectorAll('.block-card').forEach(c => c.classList.remove('tampered'));
+    const statusEl = document.getElementById('chain-status');
+    if (statusEl) statusEl.innerHTML = '<span class="dot green"></span> Chain Válida';
+    showToast('🔄 Cadeia e governança restauradas para o estado demonstrativo original!', 'info');
+    log('Blockchain reiniciada para estado demonstrativo original', 'info');
+  } catch (err) {
+    showToast('❌ Erro ao reiniciar cadeia: ' + err.message, 'error');
+  }
 }
 
 // ─── Export ───────────────────────────────────────────────
@@ -760,9 +1051,13 @@ function importChain() {
         return;
       }
       blockchain = newBc;
+      selectedBlockIndex = null;
       renderChain();
       renderMempool();
       updateStats();
+      updateTxFormUX();
+      const statusEl = document.getElementById('chain-status');
+      if (statusEl) statusEl.innerHTML = '<span class="dot green"></span> Chain Válida';
       showToast(`✅ ${blockchain.chain.length} blocos importados e verificados com sucesso!`, 'success');
       log(`Blockchain importada: ${blockchain.chain.length} blocos validados criptograficamente`, 'success');
     } catch (err) {
@@ -777,13 +1072,13 @@ function importChain() {
 function updateStats() {
   document.getElementById('val-blocks').textContent = blockchain.chain.length;
   document.getElementById('val-tokens').textContent = blockchain.getTotalTokens().toLocaleString('pt-BR');
-  document.getElementById('val-co2').textContent = blockchain.getTotalCO2().toFixed(1) + ' tCO₂e';
+  document.getElementById('val-co2').textContent = blockchain.getTotalCO2().toLocaleString('pt-BR', { minimumFractionDigits: 1, maximumFractionDigits: 1 }) + ' tCO₂e';
 
-  // Contador de Famílias Beneficiadas na cadeia (Seção 4)
+  // Contador de Famílias Beneficiadas na cadeia (Seção 4 / Item 3.3 — estritamente on-chain)
   const totalFamilias = blockchain.chain.reduce((sum, b) =>
     sum + b.transactions.filter(t => t.type === 'renda').reduce((st, t) => st + (t.metadata?.familias || 0), 0), 0);
   const elFam = document.getElementById('val-rbe-familias');
-  if (elFam) elFam.textContent = Math.max(12, totalFamilias).toLocaleString('pt-BR');
+  if (elFam) elFam.textContent = totalFamilias.toLocaleString('pt-BR');
 
   const m = blockchain.getMetricsByType();
   document.getElementById('m-floresta').textContent = m.floresta.toLocaleString('pt-BR');
@@ -793,7 +1088,6 @@ function updateStats() {
   document.getElementById('m-rbe').textContent = m.renda.toLocaleString('pt-BR');
   document.getElementById('m-queima').textContent = (m.queima || blockchain.getTotalBurned()).toLocaleString('pt-BR');
 
-  const totalTokens = blockchain.getTotalTokens();
   // D9: ISE calculado puramente a partir de variáveis biofísicas reais (IIE médio e sequestro de carbono)
   // Sem contaminação espúria por contagem de blocos computacionais (D9)
   const avgIIE = BIOMES_DATA.reduce((acc, b) => acc + (b.canopy ? (b.canopy / 100) : 0.85), 0) / BIOMES_DATA.length;
@@ -812,20 +1106,29 @@ function updateWalletBalances() {
   if (typeof blockchain === 'undefined' || typeof currentProfile === 'undefined') return;
   const prof = WALLET_PROFILES[currentProfile];
   if (!prof) return;
-  const ledgerState = blockchain.getLedgerState ? blockchain.getLedgerState() : null;
-  const balances = ledgerState ? ledgerState.balances : {};
-  const onChainBalance = balances[prof.origin];
-  const qGaiaVal = onChainBalance !== undefined ? onChainBalance : prof.gaia;
+  const bal = blockchain.getAvailableBalance
+    ? blockchain.getAvailableBalance(prof.origin)
+    : { confirmed: 0, available: 0, pendingSpend: 0, pendingCredits: 0 };
+
+  const qGaiaVal = bal.confirmed;
   const gaiaPrice = getParam('GAIA_BRL', 6.00);
   const vGaiaVal = qGaiaVal * gaiaPrice;
 
   const drawerGaia = document.getElementById('drawer-gaia-balance');
   const drawerDrex = document.getElementById('drawer-drex-balance');
+  const drawerPending = document.getElementById('drawer-mempool-pending');
   if (drawerGaia) drawerGaia.textContent = `${qGaiaVal.toLocaleString('pt-BR')} Q_GAIA (tCO₂e eq.)`;
-  if (drawerDrex) drawerDrex.textContent = `V_GAIA est.: R$ ${vGaiaVal.toLocaleString('pt-BR', {minimumFractionDigits: 2, maximumFractionDigits: 2})} (sim. R$ ${gaiaPrice.toFixed(0)}/Q_GAIA)`;
+  if (drawerDrex) drawerDrex.textContent = `V_GAIA est.: R$ ${vGaiaVal.toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} (sim. R$ ${gaiaPrice.toFixed(0)}/Q_GAIA)`;
+  if (drawerPending) {
+    if (bal.pendingSpend > 0 || bal.pendingCredits > 0) {
+      drawerPending.textContent = `Mempool pendente: −${bal.pendingSpend.toLocaleString('pt-BR')} / +${bal.pendingCredits.toLocaleString('pt-BR')} (Disp. imediato: ${bal.available.toLocaleString('pt-BR')} Q_GAIA)`;
+    } else {
+      drawerPending.textContent = '';
+    }
+  }
 
   const pillBalance = document.getElementById('wallet-balance');
-  if (pillBalance) pillBalance.textContent = `${qGaiaVal.toLocaleString('pt-BR')} Q_GAIA | V_GAIA ≈ R$ ${vGaiaVal.toLocaleString('pt-BR', {minimumFractionDigits: 2, maximumFractionDigits: 2})}`;
+  if (pillBalance) pillBalance.textContent = `${qGaiaVal.toLocaleString('pt-BR')} Q_GAIA | V_GAIA ≈ R$ ${vGaiaVal.toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
 }
 
 // ─── Biomas & Oráculos Module ─────────────────────────────
@@ -882,45 +1185,11 @@ function simulateOracleTelemetry() {
   });
 }
 
-// ─── Parâmetros Canônicos do Modelo (A1 / E1 / T7) ─────────────
-// SM 2026 (LDO/PLOA 2026), PSA (premissa proposta; amparo Lei 14.119/2021), CO2 (INPE/MCTI), Y0 (INPE PRODES)
-let PARAMS = {
-  SM_2026:        1621.00,   // Salário Mínimo 2026 (R$/mês) [NORMATIVO]
-  PISO_RBE:        810.50,   // 50% SM 2026 — piso social incondicional (Art. 14 Anteprojeto) [PROPOSTA]
-  PSA_HA_MES:       12.50,   // R$/ha·mês — premissa paramétrica proposta (base geral Lei 14.119/2021) [PROPOSTA]
-  CO2_HA_ANO:        3.20,   // tCO2e/ha·ano — sequestro médio nacional [ESTIMADO]
-  GAIA_BRL:          6.00,   // R$/Q_GAIA — cenário paramétrico primário [SIMULADO]
-  CO2_MERCADO_T:    47.00,   // R$/tCO2e — preço médio de mercado voluntário [ESTIMADO]
-  LEAKAGE_FACTOR:    0.30,   // 30% de vazamento residual (West et al. PNAS 2020) [ESTIMADO]
-  TAXA_DESCONTO_SOCIAL: 0.065, // 6,5% a.a. — taxa de desconto social (IPEA) [ESTIMADO]
-  MAX_PSA_FAMILIA:  2500.00, // Teto prudencial distributivo apenas da parcela PSA por família/mês [PROPOSTA]
-  BETA_RESTAURACAO:  0.25,   // Bônus de restauração ativa no EcoScore [PROPOSTA]
-  PHI_SUBLINEAR:     0.85,   // Expoente de concavidade após agregação por controlador [PROPOSTA]
-  SYBIL_CAP_SHARE:   0.25,   // Teto por controlador efetivo credenciado (25%) [PROPOSTA]
-  // B6: Sequestro anual de carbono calibrado por bioma (tCO2e/ha·ano) [OBSERVADO]
-  CO2_HA_ANO_BIOMA: {
-    'Amazônia':                3.80,
-    'Cerrado':                 2.10,
-    'Mata Atlântica':          3.20,
-    'Pantanal':                2.80,
-    'Caatinga':                1.50,
-    'Pampa':                   1.20,
-    'Zona Costeira e Marinha': 4.10
-  },
-  // Y0 por bioma: linha de base contrafactual histórica (INPE PRODES / West et al.) [OBSERVADO]
-  Y0_BIOMA: {
-    'Amazônia':                0.018,  // 1.8% a.a.
-    'Cerrado':                 0.021,  // 2.1% a.a.
-    'Mata Atlântica':          0.009,  // 0.9% a.a.
-    'Pantanal':                0.014,  // 1.4% a.a.
-    'Caatinga':                0.016,  // 1.6% a.a.
-    'Pampa':                   0.012,  // 1.2% a.a.
-    'Zona Costeira e Marinha': 0.010   // 1.0% a.a.
-  },
-  IIE_THRESHOLD_SUSPEND: 0.60  // IIE < 60%: suspensão preventiva (disjuntor biocêntrico) [PROPOSTA]
-};
+// ─── Parâmetros Canônicos — Fonte Única de Verdade (Item 4.1) ─────
+function formatBRL(v, decimals = 2) {
+  return `R$ ${Number(v).toLocaleString('pt-BR', { minimumFractionDigits: decimals, maximumFractionDigits: decimals })}`;
+}
 
-// Carrega parâmetros do parameters.json se disponível no ambiente web (A1)
 async function loadParameters() {
   try {
     const res = await fetch('parameters.json');
@@ -929,25 +1198,114 @@ async function loadParameters() {
       if (data && data.parameters) {
         Object.keys(data.parameters).forEach(k => {
           const val = data.parameters[k].valor;
-          if (val !== undefined) PARAMS[k] = val;
+          if (val !== undefined) BIOCHAIN_PARAMS[k] = val;
         });
+        if (data.parameters.BIOME_STRESS_FACTORS?.valor) {
+          BIOCHAIN_PARAMS.BIOME_OMEGA = data.parameters.BIOME_STRESS_FACTORS.valor;
+          if (typeof window !== 'undefined') window.BIOME_STRESS_FACTORS = BIOCHAIN_PARAMS.BIOME_OMEGA;
+        }
         window.PARAMS_METADATA = data.parameters;
       }
     }
   } catch (e) {
-    // Modo offline / file://: usa os parâmetros canônicos embutidos
+    // Modo offline / file://: usa os parâmetros canônicos embutidos em BIOCHAIN_PARAMS
   }
 }
-loadParameters();
-// ─── Parameter Access Helper (A1) ─────────────────────────
+
 function getParam(key, fallback) {
-  if (typeof PARAMS === 'undefined' || PARAMS[key] === undefined) return fallback;
-  return (PARAMS[key]?.valor !== undefined) ? PARAMS[key].valor : PARAMS[key];
+  if (typeof BIOCHAIN_PARAMS === 'undefined' || BIOCHAIN_PARAMS[key] === undefined) return fallback;
+  return (BIOCHAIN_PARAMS[key]?.valor !== undefined) ? BIOCHAIN_PARAMS[key].valor : BIOCHAIN_PARAMS[key];
+}
+
+function hydrateDataBindings() {
+  const r = getParam('TAXA_DESCONTO_SOCIAL', 0.065);
+  const T = getParam('HORIZONTE_ANOS', 10);
+  const piso = getParam('PISO_RBE', 810.50);
+  const sm = getParam('SM_2026', 1621.00);
+  const psaMes = getParam('PSA_HA_MES', 12.50);
+  const psaAno = Math.round(psaMes * 12);
+  const tetoPsa = getParam('MAX_PSA_FAMILIA', 2500.00);
+  const phi = getParam('PHI_SUBLINEAR', 0.85);
+  const beta = getParam('BETA_RESTAURACAO', 0.25);
+  const sybilPct = Math.round(getParam('SYBIL_CAP_SHARE', 0.25) * 100);
+  const iieMinPct = Math.round(getParam('IIE_THRESHOLD_SUSPEND', 0.60) * 100);
+  const leakagePct = Math.round(getParam('LEAKAGE_FACTOR', 0.30) * 100);
+  const omega = BIOCHAIN_PARAMS.BIOME_OMEGA || window.BIOME_STRESS_FACTORS || {};
+
+  const vplPred = Math.round(computeVPL(BIOCHAIN_PARAMS.VPL_FLUXOS.PREDATORY, r));
+  const vplBase = Math.round(computeVPL(BIOCHAIN_PARAMS.VPL_FLUXOS.CUSTODIA_BASE, r));
+  const vplBreak = Math.round(computeVPL(BIOCHAIN_PARAMS.VPL_FLUXOS.BREAKEVEN, r));
+  const vplBio = Math.round(computeVPL(BIOCHAIN_PARAMS.VPL_FLUXOS.BIOCHAIN_COND, r));
+  const deficit = Math.round(vplPred - vplBase);
+  const breakFlow = BIOCHAIN_PARAMS.VPL_FLUXOS.BREAKEVEN[1];
+  const bioFlow = BIOCHAIN_PARAMS.VPL_FLUXOS.BIOCHAIN_COND[1];
+  const custAnnual = BIOCHAIN_PARAMS.VPL_FLUXOS.CUSTODIA_BASE[1];
+  const predT0Net = BIOCHAIN_PARAMS.VPL_FLUXOS.PREDATORY[0];
+
+  const omegaOrder = ['Amazônia', 'Cerrado', 'Caatinga', 'Pantanal', 'Mata Atlântica', 'Pampa', 'Zona Costeira e Marinha'];
+  const omegaSummary = omegaOrder
+    .filter(k => omega[k] !== undefined)
+    .map(k => `${k === 'Zona Costeira e Marinha' ? 'Zona Costeira' : k} ${Number(omega[k]).toFixed(2).replace('.', ',')}x`)
+    .join('; ');
+
+  const bindings = {
+    'rbe.piso': formatBRL(piso),
+    'rbe.sm': formatBRL(sm),
+    'rbe.psa': formatBRL(psaMes),
+    'rbe.psa_ano': `R$ ${psaAno.toLocaleString('pt-BR')}`,
+    'rbe.psa_ano_raw': String(psaAno),
+    'rbe.teto_psa': formatBRL(tetoPsa),
+    'rbe.total_max': formatBRL(piso + tetoPsa),
+    'poe.phi': String(phi).replace('.', ','),
+    'poe.beta': String(beta).replace('.', ','),
+    'poe.sybil_pct': `${sybilPct}%`,
+    'poe.iie_min_pct': `${iieMinPct}%`,
+    'poe.omega_summary': omegaSummary,
+    'causal.leakage_pct': `${leakagePct}%`,
+    'pred.t0_net': `R$ ${predT0Net.toLocaleString('pt-BR')}`,
+    'pred.t0_net_plus': `+R$ ${predT0Net.toLocaleString('pt-BR')}`,
+    'cust.t0': `-R$ ${Math.abs(BIOCHAIN_PARAMS.VPL_FLUXOS.CUSTODIA_CUSTO_T0).toLocaleString('pt-BR')}`,
+    'cust.monit_raw': String(BIOCHAIN_PARAMS.VPL_FLUXOS.CUSTODIA_MONIT_ANUAL),
+    'cust.annual_plus': `+R$ ${custAnnual.toLocaleString('pt-BR')}/ano`,
+    'bio.annual_plus': `+R$ ${bioFlow.toLocaleString('pt-BR')}/ano`,
+    'vpl.horizonte': String(T),
+    'vpl.r_pct': `${(r * 100).toFixed(1).replace('.', ',')}%`,
+    'vpl.pred': `R$ ${vplPred.toLocaleString('pt-BR')}`,
+    'vpl.base': `R$ ${vplBase.toLocaleString('pt-BR')}`,
+    'vpl.deficit': `R$ ${deficit.toLocaleString('pt-BR')}`,
+    'vpl.breakeven_flow': `R$ ${breakFlow.toLocaleString('pt-BR')}`,
+    'vpl.breakeven_flow_plus': `+R$ ${breakFlow.toLocaleString('pt-BR')}/ano`,
+    'vpl.breakeven': `R$ ${vplBreak.toLocaleString('pt-BR')}`,
+    'vpl.bio': `R$ ${vplBio.toLocaleString('pt-BR')}`,
+    'gaia.price_ref': `R$ ${getParam('GAIA_BRL', 6)}`,
+    'gaia.price_mkt': `R$ ${getParam('CO2_MERCADO_T', 47)}`
+  };
+
+  document.querySelectorAll('[data-bind]').forEach(el => {
+    const key = el.getAttribute('data-bind');
+    if (bindings[key] !== undefined) el.textContent = bindings[key];
+  });
+
+  // Sincroniza strings de estresse Ω nos objetos de UI e selects
+  Object.keys(BIOME_MAP_INFO).forEach(k => {
+    const bName = BIOME_MAP_INFO[k].biomaSelectVal;
+    if (omega[bName] !== undefined) BIOME_MAP_INFO[k].stress = `${omega[bName].toFixed(2)}x`;
+  });
+  BIOMES_DATA.forEach(b => {
+    if (omega[b.name] !== undefined) b.stress = `${omega[b.name].toFixed(2)}x`;
+  });
+
+  const rbeSel = document.getElementById('rbe-bioma');
+  if (rbeSel) {
+    Array.from(rbeSel.options).forEach(opt => {
+      if (omega[opt.value] !== undefined) {
+        opt.textContent = `${opt.value} (Fator de Estresse Ω: ${omega[opt.value].toFixed(2)}x)`;
+      }
+    });
+  }
 }
 
 // ─── RBE Shared Calculation ───────────────────────────────
-const BASE_RBE = 810.50; // Piso social proposto: 50% SM 2026 (R$ 1.621,00) — incondicional (§2 relatório)
-
 function computeRBE(bioma, area, families, iie) {
   // A3 & A6: Função pura e canônica de cálculo da RBE com validação de invariantes
   area = Math.max(0, Number(area) || 0);
@@ -955,7 +1313,8 @@ function computeRBE(bioma, area, families, iie) {
   iie = Math.min(1.0, Math.max(0.0, Number(iie) || 0)); // IIE restrito ao intervalo [0, 1]
 
   const baseRbe = getParam('PISO_RBE', 810.50);
-  const stressMultiplier = (window.BIOME_STRESS_FACTORS && window.BIOME_STRESS_FACTORS[bioma]) || 1.0;
+  const omegaMap = BIOCHAIN_PARAMS.BIOME_OMEGA || window.BIOME_STRESS_FACTORS || {};
+  const stressMultiplier = omegaMap[bioma] || 1.0;
   const taxaMensalPSA = getParam('PSA_HA_MES', 12.50);
   const fatorElegibilidade = 1.0; // E = 1.0 para territórios homologados e auditados
 
@@ -1040,7 +1399,7 @@ function calculateRBE() {
 
   const bioma = biomaSelect.value;
   const area = parseFloat(areaSlider.value);
-  const families = parseInt(familiesSlider.value);
+  const families = parseInt(familiesSlider.value, 10);
   const iie = parseFloat(iieSlider.value) / 100;
 
   document.getElementById('rbe-area-val').textContent = `${area.toLocaleString('pt-BR')} ha`;
@@ -1049,19 +1408,19 @@ function calculateRBE() {
 
   const rbe = computeRBE(bioma, area, families, iie);
 
-  document.getElementById('rbe-total-family').textContent = `R$ ${rbe.valorPorFamilia.toLocaleString('pt-BR', {minimumFractionDigits: 2, maximumFractionDigits: 2})}`;
-  document.getElementById('rbe-gaia-equiv').textContent = `Piso incondicional R$ ${rbe.BASE_RBE.toFixed(2)} + PSA R$ ${rbe.parcelaVariavelPorFamilia.toFixed(2)} | Lastro físico: ${rbe.co2Anual.toLocaleString('pt-BR')} Q_GAIA/ano (1 Q_GAIA = 1 tCO₂e)`;
-  document.getElementById('rbe-territorio-total').textContent = `R$ ${rbe.repasseTotalTerritorio.toLocaleString('pt-BR', {minimumFractionDigits: 2, maximumFractionDigits: 2})}`;
+  document.getElementById('rbe-total-family').textContent = formatBRL(rbe.valorPorFamilia);
+  document.getElementById('rbe-gaia-equiv').textContent = `Piso incondicional ${formatBRL(rbe.BASE_RBE)} + PSA ${formatBRL(rbe.parcelaVariavelPorFamilia)} | Lastro físico: ${rbe.co2Anual.toLocaleString('pt-BR')} Q_GAIA/ano (1 Q_GAIA = 1 tCO₂e)`;
+  document.getElementById('rbe-territorio-total').textContent = formatBRL(rbe.repasseTotalTerritorio);
   document.getElementById('rbe-co2-anual').textContent = `${rbe.co2Anual.toLocaleString('pt-BR')} tCO₂e`;
 
   const additionalityEl = document.getElementById('rbe-additionality-val');
-  if (additionalityEl) additionalityEl.textContent = `+${rbe.additionalityPct}% de retenção contrafactual (${rbe.haEvitadosAnual} ha/ano evitados vs. Y₀ = ${(rbe.y0 * 100).toFixed(1)}% a.a.)`;
+  if (additionalityEl) additionalityEl.textContent = `+${rbe.additionalityPct}% de retenção contrafactual (${rbe.haEvitadosAnual.toLocaleString('pt-BR')} ha/ano evitados vs. Y₀ = ${(rbe.y0 * 100).toFixed(1).replace('.', ',')}% a.a.)`;
 
   const disjuntorNotice = document.getElementById('rbe-disjuntor-notice');
   if (disjuntorNotice) {
     if (rbe.disjuntorAtivo) {
       disjuntorNotice.style.display = 'block';
-      disjuntorNotice.innerHTML = `⚠️ <b>Disjuntor Biocêntrico Ativado (IIE &lt; 60%):</b> Parcela variável de PSA suspensa preventivamente (sujeito a revisão humana). Preservado o piso social incondicional B₀ (R$ ${rbe.BASE_RBE.toFixed(2)}) para subsistência comunitária.`;
+      disjuntorNotice.innerHTML = `⚠️ <b>Disjuntor Biocêntrico Ativado (IIE &lt; ${Math.round(getParam('IIE_THRESHOLD_SUSPEND', 0.6) * 100)}%):</b> Parcela variável de PSA suspensa preventivamente (sujeito a revisão humana). Preservado o piso social incondicional B₀ (${formatBRL(rbe.BASE_RBE)}) para subsistência comunitária.`;
     } else {
       disjuntorNotice.style.display = 'none';
     }
@@ -1088,32 +1447,49 @@ function simulateRBEDeposit() {
     return;
   }
 
-  const rbe = computeRBE(bioma, area, families, iie);
+  try {
+    const rbe = computeRBE(bioma, area, families, iie);
 
-  const tx = new BioTransaction({
-    type: 'renda',
-    origin: 'Fundo-Nacional-RBE-STN',
-    destination: `Comunidade-${bioma}-0x${Math.random().toString(16).slice(2,6).toUpperCase()}`,
-    amount: rbe.qGaiaMensal,
-    area: area,
-    co2: +(rbe.co2Anual / 12).toFixed(1),
-    metadata: {
-      bioma,
-      familias: families,
-      canal: 'Pix-ContaSocial-Fase1',
-      unidadeFisica: '1 Q_GAIA = 1 tCO2e',
-      pisoPropostoBRL: `R$ ${rbe.BASE_RBE.toFixed(2)}`,
-      psaTerritorialBRL: `R$ ${rbe.psaTerritorialTotal.toFixed(2)}`,
-      vGaiaRepasseTotalBRL: `R$ ${rbe.repasseTotalTerritorio.toLocaleString('pt-BR', {minimumFractionDigits: 2, maximumFractionDigits: 2})}`
-    }
-  });
+    const tx = new BioTransaction({
+      type: 'renda',
+      origin: 'Fundo-Nacional-RBE-STN',
+      destination: `Comunidade-${bioma}-0x${Math.random().toString(16).slice(2,6).toUpperCase()}`,
+      amount: rbe.qGaiaMensal,
+      area: area,
+      co2: +(rbe.co2Anual / 12).toFixed(1),
+      metadata: {
+        bioma,
+        familias: families,
+        canal: 'Pix-ContaSocial-Fase1',
+        unidadeFisica: '1 Q_GAIA = 1 tCO2e',
+        pisoPropostoBRL: formatBRL(rbe.BASE_RBE),
+        psaTerritorialBRL: formatBRL(rbe.psaTerritorialTotal),
+        vGaiaRepasseTotalBRL: formatBRL(rbe.repasseTotalTerritorio)
+      }
+    });
 
-  blockchain.addTransaction(tx);
-  renderMempool();
-  updateStats();
-  switchTab('dlt');
-  showToast(`✅ Lote RBE simulado para ${families} famílias enviado à Mempool! Clique em "Minerar Bloco" para registrar on-chain.`, 'success');
-  log(`Lote RBE gerado: ${families.toLocaleString('pt-BR')} famílias do bioma ${bioma} (R$ ${rbe.repasseTotalTerritorio.toLocaleString('pt-BR', {minimumFractionDigits: 2})} total) · Enviado para mempool`, 'success');
+    blockchain.addTransaction(tx);
+    renderMempool();
+    updateStats();
+    switchTab('dlt');
+
+    setTimeout(() => {
+      document.getElementById('card-mempool')?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      const mineBtn = document.getElementById('btn-mine');
+      if (mineBtn) {
+        mineBtn.classList.remove('btn-pulse');
+        void mineBtn.offsetWidth;
+        mineBtn.classList.add('btn-pulse');
+        mineBtn.focus();
+      }
+    }, 150);
+
+    showToast(`✅ Lote RBE (${families} famílias) enviado à Mempool! Clique em "Validar Bloco (PoE)" para confirmar on-chain.`, 'success');
+    log(`Lote RBE gerado: ${families.toLocaleString('pt-BR')} famílias do bioma ${bioma} (${formatBRL(rbe.repasseTotalTerritorio)} total) · Enviado para Mempool`, 'success');
+  } catch (err) {
+    showToast('❌ Erro ao emitir lote RBE: ' + err.message, 'error');
+    log('❌ Falha na emissão de lote RBE: ' + err.message, 'error');
+  }
 }
 
 // ─── Public Policy Reader Modal ───────────────────────────
@@ -1130,15 +1506,115 @@ function closeDocModal() {
   document.getElementById('doc-modal').classList.add('hidden');
 }
 
-// ─── Nodes & Governance ───────────────────────────────────
+// ─── Nodes & Anti-Sybil Federation (Item 4.3) ────────────
 function renderNodes() {
   const list = document.getElementById('nodes-list');
-  list.innerHTML = nodes.map(n => `
-    <div class="node-item">
-      <div class="node-status"></div>
-      <div class="node-name">${n.name}</div>
-      <div class="node-stake">${n.stake.toLocaleString('pt-BR')} GAIA</div>
-    </div>`).join('');
+  const countBadge = document.getElementById('nodes-count-badge');
+  const alertEl = document.getElementById('dlt-sybil-alert');
+  if (!list) return;
+
+  if (countBadge) countBadge.textContent = nodes.length;
+
+  let vrf = null;
+  if (blockchain && typeof blockchain.selectValidatorVRF === 'function') {
+    vrf = blockchain.selectValidatorVRF(nodes);
+  }
+  const weightMap = new Map((vrf?.cappedWeights || []).map(w => [w.name, w]));
+  const cappedCtrls = (vrf?.cappedControllers || []).filter(c => c.wasCapped);
+
+  if (alertEl) {
+    if (cappedCtrls.length > 0) {
+      const capPct = Math.round(getParam('SYBIL_CAP_SHARE', 0.25) * 100);
+      alertEl.classList.remove('hidden');
+      alertEl.innerHTML = `🛡️ <b>Regra Anti-Sybil Ativada (Teto Não-Circular ${capPct}%):</b> Controlador${cappedCtrls.length > 1 ? 'es' : ''} <b>${cappedCtrls.map(c => esc(c.controllerId)).join(', ')}</b> atingi${cappedCtrls.length > 1 ? 'ram' : 'u'} o limite estrutural <code>W_e ≤ ⅓ ∑ W_k</code> após agregação (<code>S_e = ∑ S_j</code>). Fragmentar em sub-nós não gera bônus de consenso.`;
+    } else {
+      alertEl.classList.add('hidden');
+      alertEl.innerHTML = '';
+    }
+  }
+
+  list.innerHTML = nodes.map(n => {
+    const info = weightMap.get(n.name);
+    const sharePct = info ? (info.effectiveShare * 100).toFixed(1) : '—';
+    const ctrlPct = info ? (info.controllerEffectiveShare * 100).toFixed(1) : '—';
+    const isCapped = Boolean(info?.wasCapped);
+    const isSuspended = (n.iie !== undefined ? n.iie : 0.92) < getParam('IIE_THRESHOLD_SUSPEND', 0.60);
+    return `
+      <div class="node-item">
+        <div class="node-status" style="${isSuspended ? 'background:var(--red);box-shadow:0 0 4px var(--red);' : ''}"></div>
+        <div style="flex:1; min-width:0;">
+          <div class="node-name">${esc(n.name)}${isCapped ? '<span class="node-cap-pill">TETO 25%</span>' : ''}</div>
+          <div class="node-item-meta">Ctrl: ${esc(n.controllerId || n.name)} · Peso: ${sharePct}% (Ctrl ${ctrlPct}%)</div>
+        </div>
+        <div class="node-stake">${(n.area || n.stake || 0).toLocaleString('pt-BR')} ha</div>
+      </div>`;
+  }).join('');
+}
+
+function toggleSubNodeForm() {
+  const panel = document.getElementById('subnode-form-panel');
+  const errEl = document.getElementById('subnode-form-error');
+  if (!panel) return;
+  panel.classList.toggle('hidden');
+  if (errEl) { errEl.classList.add('hidden'); errEl.textContent = ''; }
+  if (!panel.classList.contains('hidden')) {
+    document.getElementById('subnode-controller')?.focus();
+  }
+}
+
+function submitSubNode() {
+  const ctrlEl = document.getElementById('subnode-controller');
+  const nameEl = document.getElementById('subnode-name');
+  const biomeEl = document.getElementById('subnode-biome');
+  const areaEl = document.getElementById('subnode-area');
+  const iieEl = document.getElementById('subnode-iie');
+  const errEl = document.getElementById('subnode-form-error');
+
+  const controllerId = (ctrlEl?.value || '').trim();
+  const biome = biomeEl?.value || 'Amazônia';
+  const area = parseFloat(areaEl?.value);
+  const iiePct = parseFloat(iieEl?.value);
+
+  if (!controllerId) {
+    const msg = 'O campo ID do Controlador Efetivo é obrigatório (agregação Anti-Sybil via CPF/CNPJ/CAR).';
+    if (errEl) { errEl.textContent = '⚠️ ' + msg; errEl.classList.remove('hidden'); }
+    showToast('⚠️ ' + msg, 'warn');
+    ctrlEl?.focus();
+    return;
+  }
+  if (isNaN(area) || area <= 0) {
+    const msg = 'Informe uma área territorial válida (> 0 ha).';
+    if (errEl) { errEl.textContent = '⚠️ ' + msg; errEl.classList.remove('hidden'); }
+    showToast('⚠️ ' + msg, 'warn');
+    return;
+  }
+  if (errEl) { errEl.classList.add('hidden'); errEl.textContent = ''; }
+
+  const suffix = Math.random().toString(16).slice(2, 6).toUpperCase();
+  const rawName = (nameEl?.value || '').trim();
+  const nodeName = rawName || `Guardian-${biome.split(' ')[0]}-0x${suffix}`;
+  const iie = Math.min(1, Math.max(0, isNaN(iiePct) ? 0.90 : iiePct / 100));
+
+  nodes.push({
+    name: nodeName,
+    controllerId,
+    stake: Math.round(area),
+    area: Math.round(area),
+    iie: +iie.toFixed(2),
+    restauracao: 0.25,
+    biome
+  });
+
+  if (nameEl) nameEl.value = '';
+  renderNodes();
+  renderPoENodesTable();
+
+  const vrf = blockchain.selectValidatorVRF(nodes);
+  const ctrlInfo = vrf.cappedControllers.find(c => c.controllerId === controllerId);
+  const capWarn = ctrlInfo?.wasCapped ? ' · Teto Anti-Sybil de 25% ATINGIDO!' : '';
+
+  log(`Sub-nó registrado: ${nodeName} (Controlador: ${controllerId}, ${Math.round(area).toLocaleString('pt-BR')} ha)${capWarn}`, ctrlInfo?.wasCapped ? 'warn' : 'success');
+  showToast(`🌐 Sub-nó ${nodeName} adicionado sob controlador ${controllerId}${capWarn}`, ctrlInfo?.wasCapped ? 'warn' : 'success');
 }
 
 function addRandomNode() {
@@ -1146,19 +1622,18 @@ function addRandomNode() {
   const biome = biomes[Math.floor(Math.random() * biomes.length)];
   const id = Math.random().toString(16).slice(2, 6).toUpperCase();
   const area = Math.floor(Math.random() * 3000) + 1200;
-  nodes.push({
-    name: `Guardian-${biome}-0x${id}`,
-    controllerId: `SubEntidade-${biome}-${id}`,
-    stake: area,
-    area,
-    iie: +(0.78 + Math.random() * 0.18).toFixed(2),
-    restauracao: +(0.15 + Math.random() * 0.35).toFixed(2),
-    biome
-  });
-  renderNodes();
-  renderPoENodesTable();
-  log(`Novo sub-nó federado simulado: Guardian-${biome}-0x${id}`, 'success');
-  showToast(`🌐 Sub-nó Guardian-${biome} adicionado à federação!`, 'success');
+  const ctrl = `SubEntidade-${biome.split(' ')[0]}-${id}`;
+
+  const ctrlEl = document.getElementById('subnode-controller');
+  const nameEl = document.getElementById('subnode-name');
+  const biomeEl = document.getElementById('subnode-biome');
+  const areaEl = document.getElementById('subnode-area');
+  if (ctrlEl) ctrlEl.value = ctrl;
+  if (nameEl) nameEl.value = `Guardian-${biome}-0x${id}`;
+  if (biomeEl) biomeEl.value = biome;
+  if (areaEl) areaEl.value = area;
+
+  submitSubNode();
 }
 
 function renderGovernance() {
@@ -1221,17 +1696,24 @@ function renderGovernance() {
 function vote(id, yes) {
   const p = PROPOSALS.find(p => p.id === id);
   if (!p) return;
-  if (yes) p.yes++; else p.no++;
-  renderGovernance();
-
-  const tx = new BioTransaction({
-    type: 'governanca', origin: nodes[0].name,
-    destination: 'DAO-BioChain-Brasil', amount: 1, metadata: { proposal: id, vote: yes ? 'sim' : 'nao' }
-  });
-  blockchain.addTransaction(tx);
-  renderMempool();
-  log(`🗳️ Voto registrado: "${p.title.slice(0, 30)}..."`, 'success');
-  showToast(`🗳️ Voto adicionado à mempool!`, 'success');
+  try {
+    const tx = new BioTransaction({
+      type: 'governanca',
+      origin: WALLET_PROFILES[currentProfile]?.origin || nodes[0].name,
+      destination: 'DAO-BioChain-Brasil',
+      amount: 1,
+      metadata: { proposal: id, vote: yes ? 'sim' : 'nao' }
+    });
+    blockchain.addTransaction(tx);
+    if (yes) p.yes++; else p.no++;
+    renderGovernance();
+    renderMempool();
+    log(`🗳️ Voto registrado: "${p.title.slice(0, 30)}..."`, 'success');
+    showToast('🗳️ Voto adicionado à mempool!', 'success');
+  } catch (err) {
+    showToast('❌ Erro ao enviar voto: ' + err.message, 'error');
+    log('❌ Erro no voto DAO: ' + err.message, 'error');
+  }
 }
 
 // ─── Mapa Vetorial dos Biomas ─────────────────────────────
@@ -1294,7 +1776,7 @@ function toggleWalletDrawer() {
   }
 }
 
-function setWalletProfile(profileKey) {
+function setWalletProfile(profileKey, silent = false) {
   const prof = WALLET_PROFILES[profileKey];
   if (!prof) return;
   currentProfile = profileKey;
@@ -1315,48 +1797,57 @@ function setWalletProfile(profileKey) {
 
   const txOrigin = document.getElementById('tx-origin');
   if (txOrigin) txOrigin.value = prof.origin;
+  if (typeof updateTxFormUX === 'function') updateTxFormUX();
 
-  log(`BioWallet: Perfil alterado para "${prof.name}"`, 'info');
-  showToast(`👛 Perfil ativo: ${prof.name}`, 'info');
+  if (!silent) {
+    log(`BioWallet: Perfil alterado para "${prof.name}"`, 'info');
+    showToast(`👛 Perfil ativo: ${prof.name}`, 'info');
+  }
 }
 
 function simulateDrexWithdrawal() {
   const prof = WALLET_PROFILES[currentProfile];
-  if (!prof) return;
+  if (!prof || !blockchain) return;
 
-  const withdrawAmount = Math.min(prof.gaia, 400);
+  const bal = blockchain.getAvailableBalance(prof.origin);
+  const withdrawAmount = Math.min(bal.available, 400);
   if (withdrawAmount <= 0) {
-    showToast('Saldo insuficiente para saque!', 'warn');
+    const msg = 'Saldo on-chain disponível insuficiente para saque (valide blocos pendentes ou emita novos Q_GAIA).';
+    showToast('⚠️ ' + msg, 'warn');
+    log('⚠️ Tentativa de saque RBE sem saldo disponível para ' + prof.origin, 'warn');
     return;
   }
 
-  prof.gaia -= withdrawAmount;
-  const gaiaPrice = getParam('GAIA_BRL', 6.00);
-  const drexValor = withdrawAmount * gaiaPrice;
-  prof.drex = `R$ ${(prof.gaia * gaiaPrice).toLocaleString('pt-BR')},00`;
+  try {
+    const gaiaPrice = getParam('GAIA_BRL', 6.00);
+    const drexValor = withdrawAmount * gaiaPrice;
 
-  setWalletProfile(currentProfile);
+    const tx = new BioTransaction({
+      type: 'renda',
+      origin: prof.origin,
+      destination: 'Banco-Central-Liquidacao-Gateway',
+      amount: withdrawAmount,
+      area: 0,
+      co2: 0,
+      metadata: {
+        motivo: 'Liquidação RBE Simulada',
+        favorecido: prof.name,
+        unidadeFisica: '1 Q_GAIA = 1 tCO2e',
+        vGaia_liquidado_brl: formatBRL(drexValor),
+        chave_pix: prof.address
+      }
+    });
+    blockchain.addTransaction(tx);
+    renderMempool();
+    updateWalletBalances();
+    updateTxFormUX();
 
-  const tx = new BioTransaction({
-    type: 'renda',
-    origin: prof.origin,
-    destination: 'Banco-Central-Liquidacao-Gateway',
-    amount: withdrawAmount,
-    area: 0,
-    co2: withdrawAmount,
-    metadata: {
-      motivo: 'Liquidação RBE Simulada',
-      favorecido: prof.name,
-      unidadeFisica: '1 Q_GAIA = 1 tCO2e',
-      vGaia_liquidado_brl: `R$ ${drexValor.toLocaleString('pt-BR')},00`,
-      chave_pix: prof.address
-    }
-  });
-  blockchain.addTransaction(tx);
-  renderMempool();
-
-  showToast(`💸 Saque RBE de R$ ${drexValor.toLocaleString('pt-BR')},00 simulado (Fase 1: Pix / Conta Social)!`, 'success');
-  log(`Liquidação RBE: R$ ${drexValor.toLocaleString('pt-BR')},00 simulados via Pix/Conta Social (trilho agnóstico à Fase 2)`, 'success');
+    showToast(`💸 Saque RBE de ${formatBRL(drexValor)} (${withdrawAmount.toLocaleString('pt-BR')} Q_GAIA) enviado à Mempool!`, 'success');
+    log(`Liquidação RBE: ${formatBRL(drexValor)} (${withdrawAmount} Q_GAIA) enfileirada via Pix/Conta Social — valide o bloco na Mempool`, 'success');
+  } catch (err) {
+    showToast('❌ Erro ao simular saque RBE: ' + err.message, 'error');
+    log('❌ Erro no saque BioWallet: ' + err.message, 'error');
+  }
 }
 
 // ─── Certificado de Descarbonização ────────────────────────
@@ -1385,6 +1876,7 @@ function openCertModal(tx, block) {
   const bioma = tx?.metadata?.bioma || 'Amazônia (Ω = 1.20x)';
   const date = block ? new Date(block.timestamp).toLocaleString('pt-BR') : new Date().toLocaleString('pt-BR');
   const hash = tx?.id || block?.hash || ('0x' + Array.from({length: 40}, () => Math.floor(Math.random()*16).toString(16)).join(''));
+  const validatorVal = document.getElementById('cert-validator-val');
 
   if (holderName) holderName.textContent = origin;
   if (co2Val) co2Val.textContent = `${co2} tCO₂e`;
@@ -1393,6 +1885,7 @@ function openCertModal(tx, block) {
   if (biomeVal) biomeVal.textContent = bioma;
   if (dateVal) dateVal.textContent = date;
   if (hashVal) hashVal.textContent = hash;
+  if (validatorVal) validatorVal.textContent = block?.validator || 'Guardian-Amazônia-0x1A';
 
   modal.classList.remove('hidden');
   log(`Certificado simulado exibido para ${origin} (${tokens} = ${co2} tCO₂e)`, 'success');
@@ -1413,87 +1906,140 @@ function closeCertModal() {
 // ─── Governança Quadrática ────────────────────────────────
 function voteQuadratic(proposalId, side, delta) {
   const p = PROPOSALS.find(item => item.id === proposalId);
-  if (!p) return;
+  if (!p || !blockchain) return;
   p.userVotesYes = p.userVotesYes || 0;
   p.userVotesNo = p.userVotesNo || 0;
+  const originAccount = WALLET_PROFILES[currentProfile]?.origin || nodes[0].name;
 
-  if (side === 'yes') {
-    if (delta > 0) {
-      const cost = 2 * p.userVotesYes + 1;
-      if (voiceBudget < cost) {
-        showToast(`⚠️ Créditos de voz insuficientes! Custo: ${cost}, você tem: ${voiceBudget}`, 'warn');
-        return;
-      }
-      voiceBudget -= cost;
-      p.userVotesYes += 1;
-      p.yes += 1;
-
-      const tx = new BioTransaction({
-        type: 'governanca',
-        origin: WALLET_PROFILES[currentProfile]?.origin || nodes[0].name,
-        destination: 'DAO-BioChain-Brasil',
-        amount: 1,
-        metadata: {
-          proposta: p.id,
-          tipo: 'voto_quadratico_favoravel',
-          votos_acumulados: p.userVotesYes,
-          creditos_gastos: cost
+  try {
+    if (side === 'yes') {
+      if (delta > 0) {
+        const cost = 2 * p.userVotesYes + 1;
+        if (voiceBudget < cost) {
+          showToast(`⚠️ Créditos de voz insuficientes! Custo: ${cost}, você tem: ${voiceBudget}`, 'warn');
+          return;
         }
-      });
-      blockchain.addTransaction(tx);
-      renderMempool();
-      showToast(`🗳️ +1 Voto Sim em "${p.title.slice(0, 25)}..."! Custo: ${cost} cr`, 'success');
-      log(`DAO Votação Quadrática: +1 Voto SIM em ${p.id} (Custo: ${cost} cr, total Sim: ${p.userVotesYes})`, 'success');
-    } else if (delta < 0) {
-      if (p.userVotesYes <= 0) return;
-      const refund = 2 * p.userVotesYes - 1;
-      voiceBudget += refund;
-      p.userVotesYes -= 1;
-      p.yes = Math.max(0, p.yes - 1);
+        const tx = new BioTransaction({
+          type: 'governanca',
+          origin: originAccount,
+          destination: 'DAO-BioChain-Brasil',
+          amount: 1,
+          metadata: {
+            proposta: p.id,
+            tipo: 'voto_quadratico_favoravel',
+            votos_acumulados: p.userVotesYes + 1,
+            creditos_gastos: cost
+          }
+        });
+        blockchain.addTransaction(tx);
 
-      showToast(`↩️ Voto Sim retirado. ${refund} créditos devolvidos.`, 'info');
-      log(`DAO Votação Quadrática: -1 Voto SIM em ${p.id} (Reembolso: ${refund} cr)`, 'info');
-    }
-  } else if (side === 'no') {
-    if (delta > 0) {
-      const cost = 2 * p.userVotesNo + 1;
-      if (voiceBudget < cost) {
-        showToast(`⚠️ Créditos de voz insuficientes! Custo: ${cost}, você tem: ${voiceBudget}`, 'warn');
-        return;
-      }
-      voiceBudget -= cost;
-      p.userVotesNo += 1;
-      p.no += 1;
+        voiceBudget -= cost;
+        p.userVotesYes += 1;
+        p.yes += 1;
 
-      const tx = new BioTransaction({
-        type: 'governanca',
-        origin: WALLET_PROFILES[currentProfile]?.origin || nodes[0].name,
-        destination: 'DAO-BioChain-Brasil',
-        amount: 1,
-        metadata: {
-          proposta: p.id,
-          tipo: 'voto_quadratico_contrario',
-          votos_acumulados: p.userVotesNo,
-          creditos_gastos: cost
+        renderMempool();
+        showToast(`🗳️ +1 Voto Sim em "${p.title.slice(0, 25)}..."! Custo: ${cost} cr`, 'success');
+        log(`DAO Votação Quadrática: +1 Voto SIM em ${p.id} (Custo: ${cost} cr, total Sim: ${p.userVotesYes})`, 'success');
+      } else if (delta < 0) {
+        if (p.userVotesYes <= 0) return;
+        const refund = 2 * p.userVotesYes - 1;
+        // Se o voto ainda estiver pendente na Mempool, remove-o diretamente
+        const pendingIdx = [...blockchain.pendingTransactions].reverse().findIndex(
+          t => t.type === 'governanca' && t.metadata?.proposta === p.id && t.metadata?.tipo === 'voto_quadratico_favoravel'
+        );
+        if (pendingIdx !== -1) {
+          const realIdx = blockchain.pendingTransactions.length - 1 - pendingIdx;
+          blockchain.pendingTransactions.splice(realIdx, 1);
+        } else {
+          const txRefund = new BioTransaction({
+            type: 'governanca',
+            origin: originAccount,
+            destination: 'DAO-BioChain-Brasil',
+            amount: 0,
+            metadata: {
+              proposta: p.id,
+              tipo: 'retirada_voto_favoravel',
+              creditos_devolvidos: refund
+            }
+          });
+          blockchain.addTransaction(txRefund);
         }
-      });
-      blockchain.addTransaction(tx);
-      renderMempool();
-      showToast(`🗳️ +1 Voto Não em "${p.title.slice(0, 25)}..."! Custo: ${cost} cr`, 'success');
-      log(`DAO Votação Quadrática: +1 Voto NÃO em ${p.id} (Custo: ${cost} cr, total Não: ${p.userVotesNo})`, 'success');
-    } else if (delta < 0) {
-      if (p.userVotesNo <= 0) return;
-      const refund = 2 * p.userVotesNo - 1;
-      voiceBudget += refund;
-      p.userVotesNo -= 1;
-      p.no = Math.max(0, p.no - 1);
 
-      showToast(`↩️ Voto Não retirado. ${refund} créditos devolvidos.`, 'info');
-      log(`DAO Votação Quadrática: -1 Voto NÃO em ${p.id} (Reembolso: ${refund} cr)`, 'info');
+        voiceBudget += refund;
+        p.userVotesYes -= 1;
+        p.yes = Math.max(0, p.yes - 1);
+
+        renderMempool();
+        showToast(`↩️ Voto Sim retirado. ${refund} créditos devolvidos.`, 'info');
+        log(`DAO Votação Quadrática: -1 Voto SIM em ${p.id} (Reembolso: ${refund} cr)`, 'info');
+      }
+    } else if (side === 'no') {
+      if (delta > 0) {
+        const cost = 2 * p.userVotesNo + 1;
+        if (voiceBudget < cost) {
+          showToast(`⚠️ Créditos de voz insuficientes! Custo: ${cost}, você tem: ${voiceBudget}`, 'warn');
+          return;
+        }
+        const tx = new BioTransaction({
+          type: 'governanca',
+          origin: originAccount,
+          destination: 'DAO-BioChain-Brasil',
+          amount: 1,
+          metadata: {
+            proposta: p.id,
+            tipo: 'voto_quadratico_contrario',
+            votos_acumulados: p.userVotesNo + 1,
+            creditos_gastos: cost
+          }
+        });
+        blockchain.addTransaction(tx);
+
+        voiceBudget -= cost;
+        p.userVotesNo += 1;
+        p.no += 1;
+
+        renderMempool();
+        showToast(`🗳️ +1 Voto Não em "${p.title.slice(0, 25)}..."! Custo: ${cost} cr`, 'success');
+        log(`DAO Votação Quadrática: +1 Voto NÃO em ${p.id} (Custo: ${cost} cr, total Não: ${p.userVotesNo})`, 'success');
+      } else if (delta < 0) {
+        if (p.userVotesNo <= 0) return;
+        const refund = 2 * p.userVotesNo - 1;
+        const pendingIdx = [...blockchain.pendingTransactions].reverse().findIndex(
+          t => t.type === 'governanca' && t.metadata?.proposta === p.id && t.metadata?.tipo === 'voto_quadratico_contrario'
+        );
+        if (pendingIdx !== -1) {
+          const realIdx = blockchain.pendingTransactions.length - 1 - pendingIdx;
+          blockchain.pendingTransactions.splice(realIdx, 1);
+        } else {
+          const txRefund = new BioTransaction({
+            type: 'governanca',
+            origin: originAccount,
+            destination: 'DAO-BioChain-Brasil',
+            amount: 0,
+            metadata: {
+              proposta: p.id,
+              tipo: 'retirada_voto_contrario',
+              creditos_devolvidos: refund
+            }
+          });
+          blockchain.addTransaction(txRefund);
+        }
+
+        voiceBudget += refund;
+        p.userVotesNo -= 1;
+        p.no = Math.max(0, p.no - 1);
+
+        renderMempool();
+        showToast(`↩️ Voto Não retirado. ${refund} créditos devolvidos.`, 'info');
+        log(`DAO Votação Quadrática: -1 Voto NÃO em ${p.id} (Reembolso: ${refund} cr)`, 'info');
+      }
     }
+
+    renderGovernance();
+  } catch (err) {
+    showToast('❌ Erro ao registrar voto na blockchain: ' + err.message, 'error');
+    log('❌ Erro na Votação Quadrática: ' + err.message, 'error');
   }
-
-  renderGovernance();
 }
 
 // ─── Adversarial Red Team Stress Test ──────────────
@@ -1546,7 +2092,9 @@ function runStressTest(scenarioKey) {
     const prevStake = rogueNode.stake || 2000;
     if (fraudeConfirmadaDolo) {
       rogueNode.stake = Math.round(prevStake * 0.80);
+      rogueNode.area = Math.round((rogueNode.area || prevStake) * 0.80);
       renderNodes();
+      renderPoENodesTable();
     }
 
     if (resultBox) {
@@ -1749,30 +2297,30 @@ function computeVPL(fluxos, taxaDesconto = 0.065) {
   return vpl;
 }
 
-const CASHFLOW_PREDATORY = [1400, 350, 350, 350, 180, 180, 180, 50, 50, 50, 50];
-const CASHFLOW_SEM_RBE   = [-150, 270, 270, 270, 270, 270, 270, 270, 270, 270, 270];
-const CASHFLOW_BREAKEVEN = [-150, 416, 416, 416, 416, 416, 416, 416, 416, 416, 416];
-const CASHFLOW_BIOCHAIN  = [-150, 1870, 1870, 1870, 1870, 1870, 1870, 1870, 1870, 1870, 1870];
-
 function renderDynamicVPL() {
   const r = getParam('TAXA_DESCONTO_SOCIAL', 0.065);
-  const vplPred = computeVPL(CASHFLOW_PREDATORY, r);
-  const vplSemRBE = computeVPL(CASHFLOW_SEM_RBE, r);
-  const vplBreak = computeVPL(CASHFLOW_BREAKEVEN, r);
-  const vplBio = computeVPL(CASHFLOW_BIOCHAIN, r);
+  const T = getParam('HORIZONTE_ANOS', 10);
+  const psaAno = Math.round(getParam('PSA_HA_MES', 12.50) * 12);
+  const vplPred = computeVPL(BIOCHAIN_PARAMS.VPL_FLUXOS.PREDATORY, r);
+  const vplSemRBE = computeVPL(BIOCHAIN_PARAMS.VPL_FLUXOS.CUSTODIA_BASE, r);
+  const vplBreak = computeVPL(BIOCHAIN_PARAMS.VPL_FLUXOS.BREAKEVEN, r);
+  const vplBio = computeVPL(BIOCHAIN_PARAMS.VPL_FLUXOS.BIOCHAIN_COND, r);
   const deficit = Math.round(vplPred - vplSemRBE);
+  const breakFlow = BIOCHAIN_PARAMS.VPL_FLUXOS.BREAKEVEN[1];
+
+  hydrateDataBindings();
 
   const elPred = document.getElementById('vpl-card-predatory');
   if (elPred) {
-    elPred.innerHTML = `<b>VPL em 10 Anos (VP_desmate):</b> R$ ${Math.round(vplPred).toLocaleString('pt-BR')} / ha (r = ${(r * 100).toFixed(1)}% a.a.; corte raso + pasto decrescente; piso incondicional B₀ excluído por ser comum aos dois cenários).`;
+    elPred.innerHTML = `<b>VPL em ${T} Anos (VP_desmate):</b> R$ ${Math.round(vplPred).toLocaleString('pt-BR')} / ha (r = ${(r * 100).toFixed(1).replace('.', ',')}% a.a.; corte raso + pasto decrescente; piso incondicional B₀ excluído por ser comum aos dois cenários).`;
   }
   const elBase = document.getElementById('vpl-card-base');
   if (elBase) {
-    elBase.innerHTML = `<b>VPL em 10 Anos (Custódia Base sem RBE):</b> R$ ${Math.round(vplSemRBE).toLocaleString('pt-BR')} / ha (PSA R$ 150 + Q_GAIA R$ 150 − Monit. R$ 30 = R$ 270/ha·ano). Déficit de <b>−R$ ${deficit.toLocaleString('pt-BR')}/ha</b> vs. desmate — requer enforcement (p·S ≥ R$ ${deficit.toLocaleString('pt-BR')}/ha) ou fluxo condicional ≥ R$ 416/ha·ano.`;
+    elBase.innerHTML = `<b>VPL em ${T} Anos (Custódia Base sem RBE):</b> R$ ${Math.round(vplSemRBE).toLocaleString('pt-BR')} / ha (PSA R$ ${psaAno} + Q_GAIA R$ 150 − Monit. R$ ${BIOCHAIN_PARAMS.VPL_FLUXOS.CUSTODIA_MONIT_ANUAL} = R$ ${BIOCHAIN_PARAMS.VPL_FLUXOS.CUSTODIA_BASE[1]}/ha·ano). Déficit de <b>−R$ ${deficit.toLocaleString('pt-BR')}/ha</b> vs. desmate — requer enforcement (p·S ≥ R$ ${deficit.toLocaleString('pt-BR')}/ha) ou fluxo condicional ≥ R$ ${breakFlow}/ha·ano.`;
   }
   const elBio = document.getElementById('vpl-card-biocentric');
   if (elBio) {
-    elBio.innerHTML = `<b>VPL em 10 Anos (Custódia Condicionada / Breakeven):</b> R$ ${Math.round(vplBreak).toLocaleString('pt-BR')} / ha no empate (R$ 416/ha·ano condicionais); atinge R$ ${Math.round(vplBio).toLocaleString('pt-BR')} / ha somente se +R$ 1.600/ha·ano forem condicionados à custódia (equiv. ~6 ha/família se atribuído ao piso).`;
+    elBio.innerHTML = `<b>VPL em ${T} Anos (Custódia Condicionada / Breakeven):</b> R$ ${Math.round(vplBreak).toLocaleString('pt-BR')} / ha no empate (R$ ${breakFlow}/ha·ano condicionais); atinge R$ ${Math.round(vplBio).toLocaleString('pt-BR')} / ha somente se +R$ 1.600/ha·ano forem condicionados à custódia (equiv. ~6 ha/família se atribuído ao piso).`;
   }
 
   const elRowPred = document.getElementById('vpl-table-predatory');
@@ -1785,8 +2333,172 @@ function renderDynamicVPL() {
   }
   const elRowBio = document.getElementById('vpl-table-biocentric');
   if (elRowBio) {
-    elRowBio.textContent = `R$ ${Math.round(vplBio).toLocaleString('pt-BR')} / ha (Somente se R$ 1.600/ha·ano condicionados; breakeven ≥ R$ 416/ha·ano → R$ ${Math.round(vplBreak).toLocaleString('pt-BR')})`;
+    elRowBio.textContent = `R$ ${Math.round(vplBio).toLocaleString('pt-BR')} / ha (Somente se R$ 1.600/ha·ano condicionados; breakeven ≥ R$ ${breakFlow}/ha·ano → R$ ${Math.round(vplBreak).toLocaleString('pt-BR')})`;
   }
+}
+
+// ─── Painel Interativo de Análise de Sensibilidade VPL (Item 4.2) ───
+function applySensitivityPreset(preset) {
+  const sV = document.getElementById('sens-vgaia');
+  const sPsa = document.getElementById('sens-psa');
+  const sP = document.getElementById('sens-p');
+  const sS = document.getElementById('sens-s');
+  if (!sV || !sPsa || !sP || !sS) return;
+
+  if (preset === 'base') {
+    sV.value = 47;
+    sPsa.value = getParam('PSA_HA_MES', 12.5);
+    sP.value = 0;
+    sS.value = 5000;
+  } else if (preset === 'breakeven') {
+    sV.value = 93;
+    sPsa.value = 12.5;
+    sP.value = 0;
+    sS.value = 5000;
+  } else if (preset === 'enforcement') {
+    sV.value = 47;
+    sPsa.value = 12.5;
+    sP.value = 30;
+    sS.value = 5000;
+  }
+  renderSensitivityAnalysis();
+}
+
+function renderSensitivityAnalysis() {
+  const sV = document.getElementById('sens-vgaia');
+  const sPsa = document.getElementById('sens-psa');
+  const sP = document.getElementById('sens-p');
+  const sS = document.getElementById('sens-s');
+  if (!sV || !sPsa || !sP || !sS) return;
+
+  const vGaia = parseFloat(sV.value);
+  const psaMes = parseFloat(sPsa.value);
+  const pFisc = parseFloat(sP.value) / 100;
+  const multaS = parseFloat(sS.value);
+
+  const r = getParam('TAXA_DESCONTO_SOCIAL', 0.065);
+  const T = getParam('HORIZONTE_ANOS', 10);
+  const co2HaAno = getParam('CO2_HA_ANO', 3.20);
+  const custT0 = BIOCHAIN_PARAMS.VPL_FLUXOS.CUSTODIA_CUSTO_T0;
+  const monitAno = BIOCHAIN_PARAMS.VPL_FLUXOS.CUSTODIA_MONIT_ANUAL;
+
+  // Atualiza outputs dos sliders
+  document.getElementById('sens-vgaia-val').textContent = `${formatBRL(vGaia)} / tCO₂e`;
+  document.getElementById('sens-psa-val').textContent = `${formatBRL(psaMes)} / ha·mês`;
+  document.getElementById('sens-p-val').textContent = `${Math.round(pFisc * 100)}%`;
+  document.getElementById('sens-s-val').textContent = `${formatBRL(multaS)} / ha`;
+  const psaNote = document.getElementById('sens-psa-annual-note');
+  if (psaNote) psaNote.textContent = `Equivale a ${formatBRL(psaMes * 12)}/ha·ano de PSA + ${formatBRL(vGaia * co2HaAno)}/ha·ano em créditos − R$ ${monitAno}/ano monit.`;
+
+  // Cálculo dos VPLs para o ponto selecionado
+  const vplPredBruto = computeVPL(BIOCHAIN_PARAMS.VPL_FLUXOS.PREDATORY, r);
+  const vplPredLiq = vplPredBruto - (pFisc * multaS);
+
+  let annuityFactor = 0;
+  for (let t = 1; t <= T; t++) annuityFactor += 1 / Math.pow(1 + r, t);
+
+  const custVplForPrice = (price) => {
+    const annual = (psaMes * 12) + (co2HaAno * price) - monitAno;
+    return custT0 + annual * annuityFactor;
+  };
+
+  const vplCustodia = custVplForPrice(vGaia);
+  const deltaVpl = vplCustodia - vplPredLiq;
+  const custodyDominant = deltaVpl >= 0;
+
+  // Limiares exatos: p*, FC_breakeven, V_GAIA*
+  const fcBreakeven = (vplPredLiq - custT0) / annuityFactor;
+  const vGaiaStarRaw = (fcBreakeven - (psaMes * 12) + monitAno) / co2HaAno;
+  const vGaiaStar = Math.max(0, vGaiaStarRaw);
+  const pStar = multaS > 0 ? Math.max(0, Math.min(100, ((vplPredBruto - vplCustodia) / multaS) * 100)) : 100;
+
+  const vplCustEl = document.getElementById('sens-vpl-cust');
+  const vplPredEl = document.getElementById('sens-vpl-pred');
+  const threshEl = document.getElementById('sens-thresholds');
+  const verdictEl = document.getElementById('sens-verdict-banner');
+  const crossLbl = document.getElementById('sens-crossover-label');
+
+  if (vplCustEl) {
+    vplCustEl.textContent = `R$ ${Math.round(vplCustodia).toLocaleString('pt-BR')}/ha`;
+    vplCustEl.style.color = custodyDominant ? 'var(--green)' : 'var(--gold)';
+  }
+  if (vplPredEl) {
+    vplPredEl.textContent = `R$ ${Math.round(vplPredLiq).toLocaleString('pt-BR')}/ha`;
+  }
+  if (threshEl) {
+    threshEl.textContent = `p* = ${pStar.toFixed(1).replace('.', ',')}% | V* = R$ ${Math.ceil(vGaiaStar)}/t`;
+  }
+  if (verdictEl) {
+    verdictEl.className = `sens-verdict-banner ${custodyDominant ? 'win' : 'lose'}`;
+    verdictEl.innerHTML = custodyDominant
+      ? `✅ <b>CUSTÓDIA FLORESTAL DOMINANTE (+R$ ${Math.round(deltaVpl).toLocaleString('pt-BR')}/ha):</b> A conservação supera o retorno líquido do desmate em ${T} anos (empate exige fluxo ≥ R$ ${Math.round(fcBreakeven).toLocaleString('pt-BR')}/ha·ano).`
+      : `⚠️ <b>DESMATE AINDA LUCRATIVO (−R$ ${Math.round(Math.abs(deltaVpl)).toLocaleString('pt-BR')}/ha):</b> Falta R$ ${Math.round(Math.abs(deltaVpl)).toLocaleString('pt-BR')}/ha para empatar — eleve V<sub>GAIA</sub> ≥ R$ ${vGaiaStar.toFixed(0)}/t, PSA ou fiscalização p ≥ ${pStar.toFixed(1).replace('.', ',')}%.`;
+  }
+  if (crossLbl) {
+    crossLbl.textContent = vGaiaStarRaw <= 0
+      ? 'Custódia já domina desde V_GAIA = R$ 0'
+      : `Cruzamento exato em V*GAIA = R$ ${vGaiaStar.toFixed(1).replace('.', ',')}/tCO₂e`;
+  }
+
+  // Renderiza gráfico SVG comparando VPL_custódia(V_GAIA) vs VPL_desmate_liquido
+  const svg = document.getElementById('sens-vpl-chart');
+  if (!svg) return;
+
+  const xMin = 0, xMax = 160;
+  const vpl0 = custVplForPrice(xMin);
+  const vpl160 = custVplForPrice(xMax);
+  const yMin = Math.min(-500, vpl0, vplPredLiq) - 200;
+  const yMax = Math.max(3500, vpl160, vplPredLiq) + 300;
+
+  const padL = 56, padR = 18, padT = 16, padB = 28;
+  const W = 560, H = 220;
+  const plotW = W - padL - padR;
+  const plotH = H - padT - padB;
+
+  const mapX = x => padL + ((x - xMin) / (xMax - xMin)) * plotW;
+  const mapY = y => padT + plotH - ((y - yMin) / (yMax - yMin)) * plotH;
+
+  const x0 = mapX(0), x1 = mapX(xMax);
+  const yC0 = mapY(vpl0), yC1 = mapY(vpl160);
+  const yPred = mapY(vplPredLiq);
+  const curX = mapX(vGaia), curY = mapY(vplCustodia);
+
+  let crossSVG = '';
+  if (vGaiaStarRaw >= xMin && vGaiaStarRaw <= xMax) {
+    const cx = mapX(vGaiaStarRaw);
+    const cy = mapY(vplPredLiq);
+    crossSVG = `
+      <line x1="${cx}" y1="${padT}" x2="${cx}" y2="${padT + plotH}" stroke="#fbbf24" stroke-width="1" stroke-dasharray="3,3" />
+      <circle cx="${cx}" cy="${cy}" r="5.5" fill="#fbbf24" stroke="#050f0a" stroke-width="1.5" />
+      <text x="${Math.min(cx + 6, W - 110)}" y="${cy - 8}" fill="#fbbf24" font-size="10" font-family="JetBrains Mono" font-weight="700">Empate V*=${vGaiaStar.toFixed(0)}</text>
+    `;
+  }
+
+  const zeroY = mapY(0);
+  const ticksX = [0, 40, 80, 120, 160];
+
+  svg.innerHTML = `
+    <rect x="${padL}" y="${padT}" width="${plotW}" height="${plotH}" fill="rgba(255,255,255,0.02)" stroke="rgba(255,255,255,0.08)" />
+    ${(zeroY >= padT && zeroY <= padT + plotH) ? `<line x1="${padL}" y1="${zeroY}" x2="${padL + plotW}" y2="${zeroY}" stroke="rgba(255,255,255,0.18)" stroke-width="1" />` : ''}
+    ${ticksX.map(tx => `
+      <line x1="${mapX(tx)}" y1="${padT + plotH}" x2="${mapX(tx)}" y2="${padT + plotH + 4}" stroke="#7da88a" />
+      <text x="${mapX(tx)}" y="${H - 8}" fill="#9bc8a8" font-size="9.5" text-anchor="middle" font-family="JetBrains Mono">R$${tx}</text>
+    `).join('')}
+    <text x="${padL - 6}" y="${yPred + 3}" fill="#fca5a5" font-size="9.5" text-anchor="end" font-family="JetBrains Mono">${Math.round(vplPredLiq)}</text>
+    <text x="${padL - 6}" y="${padT + 10}" fill="#9bc8a8" font-size="9.5" text-anchor="end" font-family="JetBrains Mono">${Math.round(yMax)}</text>
+
+    <!-- Curva Desmate Líquido -->
+    <line x1="${x0}" y1="${yPred}" x2="${x1}" y2="${yPred}" stroke="#ef4444" stroke-width="2" stroke-dasharray="6,4" />
+    <text x="${padL + 6}" y="${Math.max(padT + 12, yPred - 6)}" fill="#fca5a5" font-size="10" font-family="Inter" font-weight="600">VP Desmate Líquido (R$ ${Math.round(vplPredLiq).toLocaleString('pt-BR')})</text>
+
+    <!-- Curva Custódia PoE -->
+    <line x1="${x0}" y1="${yC0}" x2="${x1}" y2="${yC1}" stroke="#34d364" stroke-width="2.5" />
+    ${crossSVG}
+
+    <!-- Posição atual do avaliador -->
+    <circle cx="${curX}" cy="${curY}" r="5" fill="${custodyDominant ? '#34d364' : '#38bdf8'}" stroke="#ffffff" stroke-width="1.5" />
+    <text x="${Math.min(curX + 7, W - 95)}" y="${Math.min(Math.max(curY + 14, padT + 14), padT + plotH - 6)}" fill="#e2f5e8" font-size="9.5" font-family="JetBrains Mono" font-weight="700">Atual (${Math.round(vplCustodia)})</text>
+  `;
 }
 
 // ─── TEO-01: Simulador Interativo do Consenso Proof-of-Ecology (PoE) ───
@@ -1814,11 +2526,7 @@ function calculateInteractivePoE() {
   const iie = Math.min(1.0, Math.max(0.0, parseFloat(iieSlider.value) / 100));
   const rest = Math.min(1.0, Math.max(0.0, parseFloat(restSlider?.value || 0) / 100));
 
-  // Tabela única canônica de Ω_bioma (A1 / Achado 2)
-  const stressMap = (typeof BIOME_STRESS_FACTORS !== 'undefined') ? BIOME_STRESS_FACTORS : {
-    'Amazônia': 1.20, 'Cerrado': 1.25, 'Mata Atlântica': 1.40,
-    'Pantanal': 1.35, 'Caatinga': 1.30, 'Pampa': 1.15, 'Zona Costeira e Marinha': 1.25
-  };
+  const stressMap = BIOCHAIN_PARAMS.BIOME_OMEGA || window.BIOME_STRESS_FACTORS || {};
   const stress = stressMap[biomeName] || 1.0;
 
   const iieValEl = document.getElementById('poe-sim-iie-val');
@@ -1837,7 +2545,7 @@ function calculateInteractivePoE() {
   const ecoScore = typeof computeEcoScore === 'function'
     ? computeEcoScore(nodeDemo)
     : (iie < 0.60 ? 0 : area * iie * (1 + 0.25 * rest) * stress);
-  const isTrip = iie < 0.60;
+  const isTrip = iie < getParam('IIE_THRESHOLD_SUSPEND', 0.60);
 
   const scoreEl = document.getElementById('poe-sim-ecoscore');
   if (scoreEl) scoreEl.textContent = Math.round(ecoScore).toLocaleString('pt-BR');
@@ -1853,34 +2561,49 @@ function calculateInteractivePoE() {
     }
   }
 
-  const phiWeight = ecoScore > 0 ? Math.pow(ecoScore, 0.85) : 0;
+  const phi = getParam('PHI_SUBLINEAR', 0.85);
+  const phiWeight = ecoScore > 0 ? Math.pow(ecoScore, phi) : 0;
   const weightEl = document.getElementById('poe-sim-weight');
-  if (weightEl) weightEl.textContent = `${Math.round(phiWeight).toLocaleString('pt-BR')} (W̃_e = S_e^0,85 antes do teto não-circular)`;
+  if (weightEl) weightEl.textContent = `${Math.round(phiWeight).toLocaleString('pt-BR')} (W̃_e = S_e^${String(phi).replace('.', ',')} antes do teto não-circular)`;
 }
 
 function renderPoENodesTable() {
   const tbody = document.getElementById('poe-nodes-tbody');
+  const poeAlertEl = document.getElementById('poe-sybil-alert');
   if (!tbody || !blockchain || !Array.isArray(nodes)) return;
 
   const vrf = blockchain.selectValidatorVRF(nodes);
   const capped = vrf.cappedWeights || [];
-  const stressMap = (typeof BIOME_STRESS_FACTORS !== 'undefined') ? BIOME_STRESS_FACTORS : {};
+  const cappedCtrls = (vrf.cappedControllers || []).filter(c => c.wasCapped);
+  const stressMap = BIOCHAIN_PARAMS.BIOME_OMEGA || window.BIOME_STRESS_FACTORS || {};
+  const sybilPct = Math.round(getParam('SYBIL_CAP_SHARE', 0.25) * 100);
+  const iieMin = getParam('IIE_THRESHOLD_SUSPEND', 0.60);
+
+  if (poeAlertEl) {
+    if (cappedCtrls.length > 0) {
+      poeAlertEl.classList.remove('hidden');
+      poeAlertEl.innerHTML = `⚠️ <b>Alerta Anti-Sybil (${sybilPct}% Máximo):</b> ${cappedCtrls.map(c => `<b>${esc(c.controllerId)}</b> (S<sub>e</sub> = ${Math.round(c.totalEcoScore).toLocaleString('pt-BR')})`).join(', ')} atingiu o teto estrutural não-circular <code>W_e ≤ ⅓ ∑_{k≠e} W_k</code>.`;
+    } else {
+      poeAlertEl.classList.add('hidden');
+      poeAlertEl.innerHTML = '';
+    }
+  }
 
   tbody.innerHTML = capped.map(n => {
     const iieVal = n.iie !== undefined ? n.iie : 0.92;
-    const isSuspended = iieVal < 0.60;
+    const isSuspended = iieVal < iieMin;
     const omega = stressMap[n.biome] || 1.0;
     const sharePct = ((n.effectiveShare || 0) * 100).toFixed(1);
     const ctrlPct = ((n.controllerEffectiveShare || n.effectiveShare || 0) * 100).toFixed(1);
     return `
       <tr>
-        <td><b>${esc(n.name)}</b><br/><span style="font-size:10px;color:var(--text3);">Controlador: ${esc(n.controllerId || n.name)}</span></td>
+        <td><b>${esc(n.name)}</b><br/><span style="font-size:10px;color:var(--text3);">Controlador: ${esc(n.controllerId || n.name)}${n.wasCapped ? ' <span class="node-cap-pill">TETO 25%</span>' : ''}</span></td>
         <td>${(n.area || n.stake || 0).toLocaleString('pt-BR')} ha</td>
         <td><span style="font-weight:700; color:${isSuspended ? 'var(--red)' : 'var(--green)'};">${Math.round(iieVal * 100)}%</span></td>
         <td>${omega.toFixed(2)}x (${esc(n.biome)})</td>
         <td>${Math.round((n.restauracao || 0) * 100)}%</td>
         <td style="font-family:'JetBrains Mono',monospace; font-weight:700; color:var(--teal);">${Math.round(n.ecoScore || 0).toLocaleString('pt-BR')}</td>
-        <td><span class="badge" style="background:rgba(45,212,191,0.15); color:var(--teal);">${sharePct}% (Ctrl: ${ctrlPct}% ≤ 25%)</span></td>
+        <td><span class="badge" style="background:rgba(45,212,191,0.15); color:var(--teal);">${sharePct}% (Ctrl: ${ctrlPct}% ≤ ${sybilPct}%)</span></td>
         <td>${isSuspended ? '<span class="badge-fail">Suspenso (IIE&lt;60%)</span>' : '<span class="badge-ok">Ativo / Apto</span>'}</td>
       </tr>
     `;

@@ -241,6 +241,56 @@ console.log('  ✔ PRO-03: Emissões sem autorização e gastos/queimas sem sald
   assert.strictEqual(exportObj.ledger.circulatingSupply, 700, 'Supply Q_GAIA reexaminado deve ser 1000 emitido - 300 queimado = 700');
   console.log('  ✔ PRO-05: Serialização do verify.html e contagem Q_GAIA 100% consistentes com blockchain.js.\n');
 
+  // 11. Teste UX-BTN-01: Emissão RBE (Fundo-Nacional-RBE-STN), Tipos Primários (rio/bio/solo), Governança DAO e Sybil wasCapped
+  console.log('▶ Teste 10: Fluxos dos Botões da UI (RBE, Tipos Biofísicos, DAO e wasCapped) (UX-BTN-01)...');
+  const bcUx = new BioBlockchain();
+  if (bcUx.ready) await bcUx.ready;
+
+  // Lote RBE por Fundo-Nacional-RBE-STN não deve falhar com Saldo Insuficiente
+  bcUx.addTransaction(new BioTransaction({
+    type: 'renda',
+    origin: 'Fundo-Nacional-RBE-STN',
+    destination: 'Comunidade-Amazônia-0xCAFE',
+    amount: 48,
+    area: 150,
+    co2: 48,
+    metadata: { bioma: 'Amazônia', familias: 12 }
+  }));
+
+  // Emissão primária de rio / biodiversidade / solo por Guardian autorizado
+  bcUx.addTransaction(new BioTransaction({
+    type: 'rio',
+    origin: 'Guardian-Pantanal-0x4D',
+    destination: 'Comunidade-Pantanal-0x11',
+    amount: 300,
+    area: 100,
+    co2: 120
+  }));
+
+  // Emissor não autorizado para 'rio' deve falhar
+  assert.throws(() => {
+    bcUx.addTransaction(new BioTransaction({ type: 'rio', origin: 'Atacante-Rio', destination: 'X', amount: 100 }));
+  }, /Emissão não autorizada/, 'Emissão primária de rio por origem não autorizada deve lançar exceção');
+
+  // Voto de governança DAO sem exigir saldo Q_GAIA e sem alterar circulatingSupply
+  bcUx.addTransaction(new BioTransaction({
+    type: 'governanca',
+    origin: 'SemSaldoGAIA-Eleitor',
+    destination: 'DAO-BioChain-Brasil',
+    amount: 1,
+    metadata: { proposta: 'p1', tipo: 'voto_quadratico_favoravel' }
+  }));
+
+  await bcUx.mineBlock('Guardian-Pantanal-0x4D', () => {});
+  const valUx = await bcUx.validateChain();
+  assert(valUx.valid, 'Bloco contendo lote RBE, crédito hídrico e voto DAO deve passar em validateChain()');
+  assert.strictEqual(bcUx.getTotalTokens(), 348, 'Governança não deve alterar o supply circulante (48 RBE + 300 rio = 348)');
+  assert.strictEqual(bcUx.getAvailableBalance('SemSaldoGAIA-Eleitor').available, 0, 'Voto DAO não deve negativar saldo Q_GAIA');
+
+  const sybilCtrlMega = vrf4.cappedControllers.find(c => c.controllerId === 'Ctrl-Mega');
+  assert.strictEqual(sybilCtrlMega.wasCapped, true, 'Controlador limitado pelo teto de 25% deve sinalizar wasCapped=true na UI');
+  console.log('  ✔ UX-BTN-01: Lote RBE, tipos rio/bio/solo, votos DAO sem saldo Q_GAIA e flag wasCapped validados.\n');
+
   console.log('═══════════════════════════════════════════════════════════');
   console.log('🎉 TODOS OS TESTES DE REGRESSÃO PASSARAM COM 100% DE SUCESSO!');
   console.log('═══════════════════════════════════════════════════════════\n');

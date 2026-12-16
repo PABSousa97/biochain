@@ -45,10 +45,8 @@
 
 **Art. 6º** No mecanismo de consenso **Proof-of-Ecology (PoE)**, é vedada a utilização de protocolos baseados unicamente em consumo intensivo de energia elétrica (*Proof-of-Work*) ou na exclusividade de aporte de capital financeiro (*Proof-of-Stake*).
 
-* **§ 1º** O algoritmo de consenso ponderará o peso do validador mediante a equação paramétrica:
-$$W_v = \alpha \cdot A_{\text{preservada}} + \beta \cdot C_{\text{sequestrado}} + \gamma \cdot I_{\text{biodiversidade}} + \delta \cdot P_{\text{social}}$$
-onde $\alpha, \beta, \gamma \text{ e } \delta$ constituem pesos calibrados pela governança da rede, garantindo que áreas sob maior estresse hídrico e ecológico possuam prioridade de incentivo.
-* **§ 2º** O descumprimento comprovado de métricas de preservação ou a apresentação de dados fraudulentos implicará a perda sumária do *stake* ecológico e suspensão da prerrogativa de validação do nó infrator.
+* **§ 1º** O algoritmo de consenso agregará os EcoScores por controlador efetivo credenciado ($S_e = \sum_{j \in e} S_j$), aplicando concavidade sublinear ($\phi = 0,85$) e teto estrutural não-circular máximo de 25% ($W_e \le \frac{1}{3} \sum_{k \neq e} W_k$), garantindo que áreas sob maior prioridade ecossistêmica possuam incentivo sem permitir fragmentação Sybil.
+* **§ 2º** Alertas automáticos de sensoriamento remoto ou divergências estatísticas ensejarão exclusivamente suspensão preventiva temporária, assegurados auditoria humana multipartidária e direito ao contraditório; a perda de *stake* ecológico (*slashing*) ocorrerá apenas após comprovação formal de fraude dolosa ou adulteração intencional de dados.
 
 ---
 
@@ -80,7 +78,7 @@ onde $\alpha, \beta, \gamma \text{ e } \delta$ constituem pesos calibrados pela 
 * **I -** Compensação voluntária de emissões de gases de efeito estufa por pessoas físicas e jurídicas de direito público ou privado;
 * **II -** Cumprimento de metas regulatórias de descarbonização e restauração florestal no âmbito do Sistema Brasileiro de Comércio de Emissões (SBCE);
 * **III -** Instrumento de garantia e colateral em operações de crédito sustentável e finanças verdes (*green bonds*);
-* **IV -** Conversão cambial e liquidação financeira interoperável com o Drex (Real Digital), sob regulação do Banco Central do Brasil.
+* **IV -** Liquidação financeira em arranjos públicos de pagamento instantâneo e eventual interoperabilidade com moeda digital soberana, sob regulação do Banco Central do Brasil.
 
 **Art. 11.** É obrigatório o procedimento de queima digital irrevogável (*token burn*) no livro-razão da BioChain no momento da utilização do ativo para fins de compensação de emissões, impedindo em caráter absoluto a dupla contabilidade ou comercialização subsequente do mesmo lastro.
 
@@ -97,9 +95,9 @@ onde $\alpha, \beta, \gamma \text{ e } \delta$ constituem pesos calibrados pela 
 * **III - 15% (quinze por cento):** destinados ao financiamento de pesquisa, desenvolvimento e implantação de oráculos e infraestrutura tecnológica nacional;
 * **IV - 5% (cinco por cento):** destinados ao custeio operacional e auditorias de campo da rede.
 
-**Art. 14.** O pagamento da RBE será efetuado diretamente na carteira digital soberana do beneficiário, preferencialmente integrada à plataforma Drex ou Pix, sem intermediação de agentes financeiros privados ou cobrança de tarifas de transação.
+**Art. 14.** O pagamento da RBE será efetuado diretamente em conta social digital soberana do beneficiário via Pix / Caixa Econômica Federal na Fase 1, mantendo arquitetura agnóstica para interoperabilidade na Fase 2 com eventual plataforma programável do Banco Central, sem intermediação de agentes financeiros privados ou cobrança de tarifas de transação.
 
-* **Parágrafo único.** O valor do benefício individual por família guardiã não poderá ser inferior a 50% (cinquenta por cento) do salário mínimo nacional vigente, sendo majorado conforme a extensão territorial protegida e o índice de integridade ecológica do respectivo bioma.
+* **Parágrafo único.** O valor do benefício individual por família guardiã será composto por piso social incondicional equivalente a 50% (cinquenta por cento) do salário mínimo nacional vigente (`B_0`), acrescido de parcela condicional de Pagamento por Serviços Ambientais proporcional à extensão territorial protegida, ao fator do bioma e ao Índice de Integridade Ecológica (`(h·π·Ω·IIE·E)/N`), observando-se teto prudencial na parcela territorial em regulamento.
 
 ---
 

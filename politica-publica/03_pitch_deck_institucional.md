@@ -1,4 +1,4 @@
-# 🌿 BIOCHAIN: TECNOCRACIA BIOCÊNTRICA E SOBERANIA AMBIENTAL
+# 🌿 BIOCHAIN: TECNODEMOCRACIA BIOCÊNTRICA E SOBERANIA AMBIENTAL
 ## *Pitch Deck Institucional / Apresentação Executiva para o Estado Brasileiro*
 
 ---
@@ -140,9 +140,9 @@ A **BioChain** é uma infraestrutura de Tecnologia de Razão Distribuída (DLT) 
                                       ▼
            [ 60% da liquidação destinada ao Fundo Social RBE ]
                                       ▼
-           [ Depósito direto na Carteira Digital Cidadã (via Pix/Drex) ]
+           [ Depósito direto na Carteira Social (Fase 1: Pix/Caixa | Fase 2: Trilho Agnóstico) ]
                                       ▼
-           [ 50% do SMN vezes o fator de estresse do bioma por família]
+           [ Piso 0,5·SM + Parcela PSA (h·π·Ω·IIE·E)/N com teto prudencial ]
 ```
 
 * **Sem Intermediários:** Acaba com o "pedágio" de ONGs atravessadoras ou burocracias cartoriais.
@@ -185,7 +185,7 @@ O controle da BioChain não pertence a um grupo privado nem à discricionariedad
 |:---:|:---:|:---|
 | **Fase 1: Fundação** | 1 - 6 meses | • Criação do GTI Interministerial<br>• Anteprojeto de Lei do Marco Legal da BioChain<br>• Homologação do nó central SERPRO/RNP |
 | **Fase 2: Piloto** | 6 - 12 meses | • Ativação dos nós *Amazônia*, *Cerrado* e *Pantanal*<br>• Primeira emissão oficial do Token GAIA<br>• RBE ativa para 15.000 famílias |
-| **Fase 3: Escala** | 12 - 36 meses | • Integração com o Drex (Real Digital) e Open Finance<br>• Cobertura dos 6 biomas terrestres + zona costeira-marinha<br>• Adesão de 200 grandes corporações ao registro oficial |
+| **Fase 3: Escala** | 12 - 36 meses | • Consolidação via Pix/Caixa e interoperabilidade condicionada à revisão do Drex/Bacen e Open Finance<br>• Cobertura dos 6 biomas terrestres + zona costeira-marinha<br>• Adesão de 200 grandes corporações ao registro oficial |
 | **Fase 4: Hegemonia** | 36 - 72 meses | • Padronização do modelo na OTCA (Tratado Amazônico)<br>• O Brasil como bolsa global de ativos de conservação |
 
 ---
@@ -201,4 +201,4 @@ O controle da BioChain não pertence a um grupo privado nem à discricionariedad
 3. **Apresentação do Anteprojeto de Lei** na Comissão de Meio Ambiente e Desenvolvimento Sustentável (CMADS).
 
 ---
-**Iniciativa BioChain Brasil** · *tecnocracia.biocentrica@biochain.gov.br* · [psousa22.github.io/biochain](https://psousa22.github.io/biochain/)
+**Iniciativa BioChain Brasil** · *tecnocracia.biocentrica@biochain.gov.br* · [pabsousa97.github.io/biochain](https://pabsousa97.github.io/biochain/)

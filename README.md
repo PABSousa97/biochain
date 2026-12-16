@@ -15,7 +15,7 @@ O paradigma financeiro da BioChain utiliza finanças descentralizadas para preci
 * **Contabilidade de Triplo Resultado (Triple Bottom Line) em Código:** A automação de fluxos de caixa e distribuição de dividendos ecológicos diretamente na carteira de custodiantes ambientais.
 
 ## 4. Estrutura Institucional e Governança DAO
-A Tecnocracia Biocêntrica propõe um *bypass* na burocracia estatal clássica:
+A **Tecnodemocracia Biocêntrica** propõe uma infraestrutura pública transparente em complementação à burocracia estatal clássica:
 * **Organizações Autônomas Descentralizadas (DAOs):** Agências ambientais operam como DAOs, onde propostas de manejo ecológico e alocação de tesouraria são votadas pelos stakeholders da rede.
 * **Contratos Inteligentes como Leis:** A regulação ambiental é codificada. Multas, emissões de licenças e auditorias ocorrem on-chain de forma automatizada e sem intermediários assim que os parâmetros dos oráculos são acionados.
 
@@ -28,12 +28,12 @@ O acervo institucional e regulatório completo está disponível no diretório [
 * ⚡ [**02. One-Pager / Policy Briefing Executivo**](politica-publica/02_one_pager_executivo.md): Síntese de alto impacto para ministros, parlamentares e organismos multilaterais.
 * 📊 [**03. Pitch Deck / Apresentação Institucional**](politica-publica/03_pitch_deck_institucional.md): Apresentação em 13 slides com notas para o orador para audiências públicas e plenários.
 * ⚖️ [**04. Anteprojeto de Lei (Minuta Formal)**](politica-publica/04_anteprojeto_de_lei.md): Minuta legislativa (LC 95/1998) instituindo a BioChain, Proof-of-Ecology, Ativo GAIA e a Renda Básica Ecológica (RBE).
-* 📘 [**05. White Paper Técnico-Econômico**](politica-publica/05_whitepaper_tecnico.md): Especificação matemática de protocolo, árvores de Merkle biofísicas, oráculos multimodais e smart contracts de liquidação Drex.
+* 📘 [**05. White Paper Técnico-Econômico**](politica-publica/05_whitepaper_tecnico.md): Especificação matemática de protocolo, árvores de Merkle biofísicas, oráculos multimodais e smart contracts de liquidação em 2 fases (Pix/Caixa → Fase 2 agnóstica).
 
 ## 6. Próximos Passos e Roadmap de Execução
-* **Fase 1:** Homologação do nó central em nuvem de Estado (SERPRO/RNP) e articulação legislativa do Anteprojeto de Lei.
-* **Fase 2:** Piloto em 3 biomas prioritários (Amazônia, Cerrado e Pantanal) com 15.000 famílias integradas à RBE.
-* **Fase 3:** Integração com o Drex (Banco Central) e escala para os 7 biomas nacionais.
+* **Fase 1:** Homologação do nó central em nuvem de Estado (SERPRO/RNP), liquidação inicial via Pix/Caixa Econômica Federal e articulação legislativa do Anteprojeto de Lei.
+* **Fase 2:** Piloto em 3 biomas prioritários (Amazônia, Cerrado e Pantanal) com 1.000 a 15.000 famílias integradas à RBE.
+* **Fase 3:** Interoperabilidade com eventual infraestrutura programável do Banco Central (Drex, condicionada à revisão de escopo) e escala para os 7 biomas nacionais.
 * **Fase 4:** Padronização e liderança do modelo na OTCA (Organização do Tratado de Cooperação Amazônica).
 
 ---

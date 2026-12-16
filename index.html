@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>BioChain — Plataforma da Tecnodemocracia Biocêntrica & Política Pública</title>
+  <title>BioChain: Teoria, Protocolo e Simulador de Política Pública</title>
   <meta name="description" content="Infraestrutura pública descentralizada para custódia de ativos naturais, Proof-of-Ecology, Renda Básica Ecológica e governança ecológica no Brasil." />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -23,26 +23,26 @@
       <div class="brand">
         <div class="brand-icon">🌿</div>
         <div>
-          <h1 class="brand-name">BioChain</h1>
+          <div class="brand-name">BioChain</div>
           <span class="brand-sub">Tecnodemocracia Biocêntrica · Método Brasiliano</span>
         </div>
       </div>
       <div class="header-stats">
         <div class="stat-pill" id="stat-blocks">
           <span class="stat-label">Blocos</span>
-          <span class="stat-val" id="val-blocks">1</span>
+          <span class="stat-val" id="val-blocks">2</span>
         </div>
         <div class="stat-pill" id="stat-tokens">
           <span class="stat-label">GAIA Tokens</span>
-          <span class="stat-val" id="val-tokens">0</span>
+          <span class="stat-val" id="val-tokens">5.300</span>
         </div>
         <div class="stat-pill" id="stat-co2">
           <span class="stat-label">CO₂ Sequestrado</span>
-          <span class="stat-val" id="val-co2">0 tC</span>
+          <span class="stat-val" id="val-co2">5.600,0 tCO₂e</span>
         </div>
         <div class="stat-pill" id="stat-rbe">
           <span class="stat-label">Famílias RBE (Simulado)</span>
-          <span class="stat-val" id="val-rbe-familias">15.420</span>
+          <span class="stat-val" id="val-rbe-familias">12</span>
         </div>
         <!-- BioWallet Pill (Acessível) -->
         <button type="button" class="wallet-pill" id="wallet-pill" onclick="toggleWalletDrawer()" aria-label="Abrir carteira digital Drex e perfil institucional" aria-expanded="false" aria-controls="wallet-drawer" title="Clique para gerenciar sua carteira Drex">
@@ -98,7 +98,7 @@
     </div>
     <div class="hero-content">
       <p class="hero-eyebrow">Política Pública de Estado · Método Brasiliano · Arquitetura Científica</p>
-      <h2 class="hero-title">BioChain:<br/><span class="gradient-text">Teoria, Protocolo e Simulador de Governança Ecológica</span></h2>
+      <h1 class="hero-title">BioChain: <br/><span class="gradient-text">Teoria, Protocolo e Simulador de Governança Ecológica</span></h1>
       <p class="hero-desc">
         Infraestrutura pública digital para custódia de ativos biofísicos, consenso <b>Proof-of-Ecology</b>,
         distribuição da <b>Renda Básica Ecológica</b> e simulação contrafactual para o Brasil do século XXI.
@@ -120,9 +120,9 @@
           </div>
         </div>
         <div class="onboarding-steps">
-          <div class="onboarding-step-pill" onclick="switchTab('rbe')"><b>1.</b> Simule a RBE ➔</div>
-          <div class="onboarding-step-pill" onclick="switchTab('dlt')"><b>2.</b> Emita na Mempool ➔</div>
-          <div class="onboarding-step-pill" onclick="switchTab('dlt'); setTimeout(mineBlock, 300);"><b>3.</b> Valide o Bloco (PoE) ➔</div>
+          <button type="button" class="onboarding-step-pill" onclick="switchTab('rbe')"><b>1.</b> Simule a RBE ➔</button>
+          <button type="button" class="onboarding-step-pill" onclick="switchTab('dlt')"><b>2.</b> Emita na Mempool ➔</button>
+          <button type="button" class="onboarding-step-pill" onclick="validateStepFromOnboarding()"><b>3.</b> Valide o Bloco (PoE) ➔</button>
           <a href="verify.html" target="_blank" class="onboarding-step-pill" style="text-decoration:none; color:var(--teal);"><b>4.</b> Audite no Verify.html ↗</a>
         </div>
       </div>
@@ -173,7 +173,7 @@
           <div class="card" style="border-left: 4px solid #a78bfa; padding: 20px;">
             <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom: 8px;"><span style="font-size: 11px; font-weight: 700; color: #a78bfa; text-transform: uppercase; letter-spacing: 1px;">Camada 4 · Consenso</span><span class="data-tag data-tag-sim">Simulado</span></div>
             <div style="font-size: 16px; font-weight: 800; color: var(--text); margin-bottom: 6px;">Proof-of-Ecology (PoE)</div>
-            <div style="font-size: 13px; color: var(--text2); line-height: 1.6;">Protótipo no navegador com agregação por controlador efetivo (S<sub>e</sub> = ΣS<sub>j</sub>), concavidade ϕ = 0,85 e teto não-circular de 25% (W<sub>e</sub> ≤ ⅓ Σ<sub>k≠e</sub> W<sub>k</sub>).</div>
+            <div style="font-size: 13px; color: var(--text2); line-height: 1.6;">Protótipo no navegador com agregação por controlador efetivo (S<sub>e</sub> = ΣS<sub>j</sub>), concavidade ϕ = <span data-bind="poe.phi">0,85</span> e teto não-circular de <span data-bind="poe.sybil_pct">25%</span> (W<sub>e</sub> ≤ ⅓ Σ<sub>k≠e</sub> W<sub>k</sub>).</div>
             <div style="margin-top: 12px; font-size: 11px; color: var(--text3);">Status técnico: Simulado no navegador (hash-draw demonstrativo)</div>
           </div>
 
@@ -187,14 +187,14 @@
           <div class="card" style="border-left: 4px solid var(--green); padding: 20px;">
             <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom: 8px;"><span style="font-size: 11px; font-weight: 700; color: var(--green); text-transform: uppercase; letter-spacing: 1px;">Camada 6 · Redistribuição</span><span class="data-tag data-tag-prop">Proposta</span></div>
             <div style="font-size: 16px; font-weight: 800; color: var(--text); margin-bottom: 6px;">Renda Básica Ecológica</div>
-            <div style="font-size: 13px; color: var(--text2); line-height: 1.6;">RBE = 0,5·SM (R$ 810,50) + (h·π·Ω·IIE·E) / N. Repasse auditável via Pix/Caixa (Fase 1) e arquitetura agnóstica à Fase 2 (CBDC/Drex se implantado pelo Bacen).</div>
+            <div style="font-size: 13px; color: var(--text2); line-height: 1.6;">RBE = 0,5·SM (<span data-bind="rbe.piso">R$ 810,50</span>) + (h·π·Ω·IIE·E) / N. Repasse auditável via Pix/Caixa (Fase 1) e arquitetura agnóstica à Fase 2 (CBDC/Drex se implantado pelo Bacen).</div>
             <div style="margin-top: 12px; font-size: 11px; color: var(--text3);">Marco institucional proposto: STN / Banco Central do Brasil</div>
           </div>
 
           <div class="card" style="border-left: 4px solid var(--teal); padding: 20px;">
             <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom: 8px;"><span style="font-size: 11px; font-weight: 700; color: var(--teal); text-transform: uppercase; letter-spacing: 1px;">Camada 7 · Resultado</span><span class="data-tag data-tag-est">Estimado</span></div>
             <div style="font-size: 16px; font-weight: 800; color: var(--text); margin-bottom: 6px;">Conservação Verificável</div>
-            <div style="font-size: 13px; color: var(--text2); line-height: 1.6;">Adicionalidade contrafactual: Y0 − Y1 descontada de vazamento (30%) mensura retenção florestal estimada vs. linha de base. Fecha o ciclo: Custódia → Natureza → Custódia.</div>
+            <div style="font-size: 13px; color: var(--text2); line-height: 1.6;">Adicionalidade contrafactual: Y0 − Y1 descontada de vazamento (<span data-bind="causal.leakage_pct">30%</span>) mensura retenção florestal estimada vs. linha de base. Fecha o ciclo: Custódia → Natureza → Custódia.</div>
             <div style="margin-top: 12px; font-size: 11px; color: var(--text3);">INPE-DETER / MapBiomas Alert (projeção contrafactual)</div>
           </div>
 
@@ -298,7 +298,7 @@
           </div>
 
           <div style="background: var(--bg2); padding: 14px; border-radius: var(--radius-sm); font-size: 12px; color: var(--text2); line-height: 1.5;">
-            💡 <b>Fórmula Proposta (Art. 14 do Anteprojeto):</b> <code>RBE = 0,5·SM + (h·π·Ω·IIE·E) / N</code>, onde <b>0,5·SM = R$ 810,50</b> (piso social incondicional proposto), <b>π = R$ 12,50/ha·mês</b> (premissa paramétrica proposta sob o marco geral da Lei nº 14.119/2021, que não fixa valor em reais), <b>Ω</b> é o fator do bioma, <b>IIE</b> a integridade auditada e <b>E = 1,0</b> a elegibilidade territorial. <span style="display:block;margin-top:6px;font-size:11px;color:var(--text3);">Teto prudencial aplicado apenas à parcela de PSA: R$ 2.500,00/família·mês (Art. 14, § 3º), resultando em total de R$ 810,50 (piso) até R$ 3.310,50/mês.</span>
+            💡 <b>Fórmula Proposta (Art. 14 do Anteprojeto):</b> <code>RBE = 0,5·SM + (h·π·Ω·IIE·E) / N</code>, onde <b>0,5·SM = <span data-bind="rbe.piso">R$ 810,50</span></b> (piso social incondicional proposto), <b>π = <span data-bind="rbe.psa">R$ 12,50</span>/ha·mês</b> (premissa paramétrica proposta sob o marco geral da Lei nº 14.119/2021, que não fixa valor em reais), <b>Ω</b> é o fator do bioma, <b>IIE</b> a integridade auditada e <b>E = 1,0</b> a elegibilidade territorial. <span style="display:block;margin-top:6px;font-size:11px;color:var(--text3);">Teto prudencial aplicado apenas à parcela de PSA: <span data-bind="rbe.teto_psa">R$ 2.500,00</span>/família·mês (Art. 14, § 3º), resultando em total de <span data-bind="rbe.piso">R$ 810,50</span> (piso) até <span data-bind="rbe.total_max">R$ 3.310,50</span>/mês.</span>
           </div>
         </div>
 
@@ -573,7 +573,7 @@
 
           <div class="form-group">
             <label for="tx-type">Tipo de Ativo</label>
-            <select id="tx-type">
+            <select id="tx-type" onchange="updateTxFormUX()">
               <option value="floresta">🌳 Crédito Florestal</option>
               <option value="rio">🌊 Crédito Hídrico</option>
               <option value="biodiversidade">🦋 Crédito de Biodiversidade</option>
@@ -585,19 +585,38 @@
             </select>
           </div>
 
+          <datalist id="tx-known-accounts">
+            <option value="Guardian-Amazônia-0x1A"></option>
+            <option value="Guardian-Cerrado-0x2B"></option>
+            <option value="Guardian-Mata-Atlantica-0x3C"></option>
+            <option value="Guardian-Pantanal-0x4D"></option>
+            <option value="Guardian-Caatinga-0x5E"></option>
+            <option value="Guardian-Pampa-0x6F"></option>
+            <option value="Guardian-Costeiro-0x70"></option>
+            <option value="Fundo-Nacional-RBE-STN"></option>
+            <option value="0x0000_MINT_GENESIS"></option>
+            <option value="Indústria-Descarbonizada-0x99"></option>
+            <option value="Tribunal-Contas-Uniao-0x01"></option>
+            <option value="Comunidade-Caiapó-0x2B"></option>
+            <option value="Mercado-GAIA-Verde"></option>
+            <option value="0x0000_BURN_ADDRESS"></option>
+          </datalist>
+
           <div class="form-group">
-            <label for="tx-origin">Origem (Nó Guardian)</label>
-            <input type="text" id="tx-origin" placeholder="ex: Guardian-Amazônia-0x1A" value="Guardian-Amazônia-0x1A" />
+            <label for="tx-origin">Origem (Conta ou Emissor)</label>
+            <input type="text" id="tx-origin" list="tx-known-accounts" placeholder="ex: Guardian-Amazônia-0x1A" value="Guardian-Amazônia-0x1A" oninput="updateTxFormUX()" />
           </div>
 
           <div class="form-group">
             <label for="tx-dest">Destino (Nó ou Comunidade)</label>
-            <input type="text" id="tx-dest" placeholder="ex: Comunidade-Caiapó-0x2B" value="Comunidade-Caiapó-0x2B" />
+            <input type="text" id="tx-dest" list="tx-known-accounts" placeholder="ex: Comunidade-Caiapó-0x2B" value="Comunidade-Caiapó-0x2B" />
           </div>
 
+          <div id="tx-context-hint" class="tx-context-hint" aria-live="polite"></div>
+
           <div class="form-group">
-            <label for="tx-amount">Quantidade (GAIA tokens)</label>
-            <input type="number" id="tx-amount" min="1" max="10000" value="500" />
+            <label for="tx-amount">Quantidade (Q_GAIA tokens)</label>
+            <input type="number" id="tx-amount" min="1" max="100000" step="1" value="500" oninput="updateTxFormUX()" />
           </div>
 
           <div class="form-group">
@@ -606,16 +625,19 @@
           </div>
 
           <div class="form-group">
-            <label for="tx-co2">CO₂ Sequestrado (toneladas)</label>
+            <label for="tx-co2">CO₂e Sequestrado (tCO₂e)</label>
             <input type="number" id="tx-co2" min="0" step="0.1" value="85.2" />
           </div>
 
           <div class="form-group">
-            <label for="tx-data">Metadados (JSON opcional)</label>
-            <textarea id="tx-data" rows="2" placeholder='{"bioma":"Amazônia","oraculo":"INPE-DETER"}'></textarea>
+            <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:5px;">
+              <label for="tx-data" style="margin-bottom:0;">Metadados (JSON opcional)</label>
+              <button type="button" class="btn-link-muted" onclick="fillTxOracleMetadata()" title="Preencher atestação válida de oráculo cadastrado">📡 Atestar Oráculo</button>
+            </div>
+            <textarea id="tx-data" rows="2" placeholder='{"bioma":"Amazônia","oracleId":"INPE-DETER-AMZ-01","dataHash":"0x..."}'></textarea>
           </div>
 
-          <button class="btn btn-primary" id="btn-add-tx" onclick="addPendingTransaction()">
+          <button type="button" class="btn btn-primary" id="btn-add-tx" onclick="addPendingTransaction()">
             <span>➕</span> Adicionar à Mempool
           </button>
         </div>
@@ -625,25 +647,76 @@
           <div class="card-header">
             <span class="card-icon">🔄</span>
             <h3>Mempool</h3>
+            <button type="button" id="btn-clear-mempool" class="btn-link-muted hidden" onclick="clearMempool()" title="Remover todas as transações pendentes">Limpar</button>
             <span class="badge" id="mempool-badge">0</span>
           </div>
           <div id="mempool-list" class="mempool-list">
             <p class="empty-msg">Nenhuma transação pendente.</p>
           </div>
-          <button class="btn btn-secondary" id="btn-mine" onclick="mineBlock()" disabled>
+          <button type="button" class="btn btn-secondary" id="btn-mine" onclick="mineBlock()" disabled>
             <span>⛏️</span> Validar Bloco (PoE)
           </button>
-          <p class="hint-text">Proof-of-Ecology: seleção probabilística do validador ponderada pelo Ecoscore do bioma.</p>
+          <p class="hint-text">Proof-of-Ecology: seleção probabilística do validador ponderada pelo EcoScore (com agregação por controlador e teto 25%).</p>
         </div>
 
-        <!-- Nós da Rede -->
+        <!-- Nós da Rede & Anti-Sybil -->
         <div class="card" id="card-nodes">
           <div class="card-header">
             <span class="card-icon">🌐</span>
             <h3>Federação de Biomas</h3>
+            <span class="badge" id="nodes-count-badge" style="background:rgba(45,212,191,0.15);color:var(--teal);">7</span>
           </div>
+          <div id="dlt-sybil-alert" class="sybil-alert-banner hidden" role="status" aria-live="polite"></div>
           <div id="nodes-list" class="nodes-list"></div>
-          <button class="btn btn-ghost" onclick="addRandomNode()">+ Adicionar Sub-Nó</button>
+          <button type="button" class="btn btn-ghost" style="width:100%;" id="btn-toggle-subnode" onclick="toggleSubNodeForm()">+ Adicionar Sub-Nó</button>
+
+          <form id="subnode-form-panel" class="subnode-form-panel hidden" onsubmit="event.preventDefault(); submitSubNode();" novalidate>
+            <div class="subnode-form-title">Registrar Sub-Nó &amp; Regra Anti-Sybil</div>
+            <datalist id="known-controllers">
+              <option value="Consorcio-AMZ"></option>
+              <option value="Consorcio-CER"></option>
+              <option value="Consorcio-MAT"></option>
+              <option value="Consorcio-PAN"></option>
+              <option value="Consorcio-CAA"></option>
+              <option value="Consorcio-PAM"></option>
+              <option value="Consorcio-COS"></option>
+            </datalist>
+            <div class="form-group">
+              <label for="subnode-controller">ID do Controlador Efetivo (obrigatório *)</label>
+              <input type="text" id="subnode-controller" list="known-controllers" placeholder="ex: Consorcio-AMZ ou hash CPF/CNPJ/CAR" required />
+            </div>
+            <div class="form-group">
+              <label for="subnode-name">Identificador do Sub-Nó</label>
+              <input type="text" id="subnode-name" placeholder="ex: Guardian-Amazônia-Sub2 (auto se vazio)" />
+            </div>
+            <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px;">
+              <div class="form-group">
+                <label for="subnode-biome">Bioma</label>
+                <select id="subnode-biome">
+                  <option value="Amazônia">Amazônia</option>
+                  <option value="Cerrado">Cerrado</option>
+                  <option value="Mata Atlântica">Mata Atlântica</option>
+                  <option value="Pantanal">Pantanal</option>
+                  <option value="Caatinga">Caatinga</option>
+                  <option value="Pampa">Pampa</option>
+                  <option value="Zona Costeira e Marinha">Costeiro</option>
+                </select>
+              </div>
+              <div class="form-group">
+                <label for="subnode-area">Área (ha)</label>
+                <input type="number" id="subnode-area" value="4000" min="10" max="200000" step="50" />
+              </div>
+            </div>
+            <div class="form-group">
+              <label for="subnode-iie">IIE Auditado (%)</label>
+              <input type="number" id="subnode-iie" value="92" min="0" max="100" step="1" />
+            </div>
+            <div id="subnode-form-error" class="subnode-form-error hidden" role="alert"></div>
+            <div style="display:flex; gap:8px; margin-top:8px;">
+              <button type="submit" class="btn btn-primary btn-sm" style="flex:1;">✅ Cadastrar</button>
+              <button type="button" class="btn btn-ghost btn-sm" onclick="addRandomNode()" title="Preencher e criar sub-nó aleatório">🎲 Aleatório</button>
+            </div>
+          </form>
         </div>
       </aside>
 
@@ -710,6 +783,14 @@
                 <span class="scenario-tag">Choque Clima</span>
               </div>
               <div style="font-size: 11px; color: var(--text2);">Testa o congelamento preventivo de ativos e acionamento do Fundo de Emergência.</div>
+            </div>
+
+            <div class="scenario-card" onclick="runStressTest('monte_carlo')" tabindex="0" role="button" aria-label="Executar Simulação Monte Carlo de 1000 rodadas" onkeydown="if(event.key==='Enter'||event.key===' '){runStressTest('monte_carlo');event.preventDefault();}">
+              <div class="scenario-card-head">
+                <span style="font-size: 12px; font-weight: 700; color: var(--text);">E: Monte Carlo (1.000x)</span>
+                <span class="scenario-tag" style="background:rgba(45,212,191,0.2);color:var(--teal);">Estocástico</span>
+              </div>
+              <div style="font-size: 11px; color: var(--text2);">Executa 1.000 rodadas combinando choques de preço e colusão BFT.</div>
             </div>
           </div>
 
@@ -822,7 +903,7 @@
         <div>
           <h2 style="font-size: 22px; font-weight: 800; color: var(--green);">Rompendo o Narcisídio Social: A Matemática da Transição <span class="data-tag data-tag-sim">Simulado</span></h2>
           <p style="font-size: 13px; color: var(--text2); margin-top: 4px;">
-            Comparativo de fluxo de caixa descontado em horizonte de 10 anos (r = 6,5% a.a.): por que a destruição florestal externaliza custos sociais e quando a custódia florestal supera o desmate.
+            Comparativo de fluxo de caixa descontado em horizonte de <span data-bind="vpl.horizonte">10</span> anos (r = <span data-bind="vpl.r_pct">6,5%</span> a.a.): por que a destruição florestal externaliza custos sociais e quando a custódia florestal supera o desmate.
           </p>
         </div>
       </div>
@@ -840,13 +921,13 @@
             <h3 style="color: var(--red); font-size: 18px;">Economia do Narcisídio Social</h3>
           </div>
           <ul style="list-style: none; font-size: 13px; color: var(--text2); line-height: 1.8;">
-            <li>❌ <b>Receita Única e Exaustiva:</b> Venda de madeira e pasto de baixa produtividade (R$ 1.800/ha uma única vez).</li>
+            <li>❌ <b>Receita Líquida Inicial e Exaustiva:</b> Venda líquida no Ano 0 (<span data-bind="pred.t0_net">R$ 1.400</span>/ha líquidos: corte raso +R$ 1.800 − preparo −R$ 400) seguida de pasto decrescente (R$ 350 → R$ 180 → R$ 50/ha·ano).</li>
             <li>❌ <b>Externalidades Socializadas:</b> Secas, quebra de safras e custos hospitalares pagos pela coletividade.</li>
             <li>❌ <b>Insegurança Jurídica:</b> Risco de embargo, multas do IBAMA e perda de acesso a crédito rural.</li>
             <li>❌ <b>Horizonte Econômico:</b> Degradação do solo em 5 a 7 anos, com retorno decrescente.</li>
           </ul>
           <div id="vpl-card-predatory" style="background: rgba(239, 68, 68, 0.1); border-radius: var(--radius-sm); padding: 12px; margin-top: 16px; font-size: 12px; color: #fca5a5;">
-            <b>VPL em 10 Anos (VP_desmate):</b> R$ 2.839 / ha (r = 6,5% a.a.; corte raso + pasto decrescente; piso incondicional B₀ excluído por ser comum aos dois cenários).
+            <b>VPL em <span data-bind="vpl.horizonte">10</span> Anos (VP_desmate):</b> <span data-bind="vpl.pred">R$ 2.839</span> / ha (r = <span data-bind="vpl.r_pct">6,5%</span> a.a.; corte raso + pasto decrescente; piso incondicional B₀ excluído por ser comum aos dois cenários).
           </div>
         </div>
 
@@ -857,16 +938,101 @@
             <h3 style="color: var(--green); font-size: 18px;">Tecnodemocracia Biocêntrica (BioChain)</h3>
           </div>
           <ul style="list-style: none; font-size: 13px; color: var(--text2); line-height: 1.8;">
-            <li>✅ <b>Fluxo Contínuo Renovável (10 Anos):</b> Emissão anual condicionada de Q_GAIA (tCO₂e) e PSA territorial.</li>
-            <li>✅ <b>Renda Básica Direta (Proposta):</b> R$ 810,50 (piso incondicional proposto) até R$ 3.310,50/mês (teto de R$ 2.500/mês na parcela de PSA).</li>
+            <li>✅ <b>Fluxo Contínuo Renovável (<span data-bind="vpl.horizonte">10</span> Anos):</b> Emissão anual condicionada de Q_GAIA (tCO₂e) e PSA territorial.</li>
+            <li>✅ <b>Renda Básica Direta (Proposta):</b> <span data-bind="rbe.piso">R$ 810,50</span> (piso incondicional proposto) até <span data-bind="rbe.total_max">R$ 3.310,50</span>/mês (teto de <span data-bind="rbe.teto_psa">R$ 2.500,00</span>/mês na parcela de PSA).</li>
             <li>✅ <b>Colateralização Financeira (Proposta):</b> Ativos Q_GAIA auditáveis como garantia em linhas de crédito verdes.</li>
             <li>✅ <b>Soberania e Rastreabilidade:</b> Custódia territorial auditável com separação entre unidade física (Q_GAIA) e valoração (V_GAIA).</li>
           </ul>
           <div id="vpl-card-base" style="background: rgba(251, 191, 36, 0.1); border-radius: var(--radius-sm); padding: 12px; margin-top: 12px; font-size: 12px; color: #fde68a;">
-            <b>VPL em 10 Anos (Custódia Base sem RBE):</b> R$ 1.791 / ha (PSA R$ 150 + Q_GAIA R$ 150 − Monit. R$ 30 = R$ 270/ha·ano). Déficit de <b>−R$ 1.048/ha</b> vs. desmate — requer enforcement (p·S ≥ R$ 1.048/ha) ou fluxo condicional ≥ R$ 416/ha·ano.
+            <b>VPL em <span data-bind="vpl.horizonte">10</span> Anos (Custódia Base sem RBE):</b> <span data-bind="vpl.base">R$ 1.791</span> / ha (PSA <span data-bind="rbe.psa_ano">R$ 150</span> + Q_GAIA R$ 150 − Monit. R$ 30 = R$ 270/ha·ano). Déficit de <b>−<span data-bind="vpl.deficit">R$ 1.048</span>/ha</b> vs. desmate — requer enforcement (p·S ≥ <span data-bind="vpl.deficit">R$ 1.048</span>/ha) ou fluxo condicional ≥ <span data-bind="vpl.breakeven_flow">R$ 416</span>/ha·ano.
           </div>
           <div id="vpl-card-biocentric" style="background: rgba(52, 211, 100, 0.1); border-radius: var(--radius-sm); padding: 12px; margin-top: 10px; font-size: 12px; color: #86efac;">
-            <b>VPL em 10 Anos (Custódia Condicionada / Breakeven):</b> R$ 2.841 / ha no empate (R$ 416/ha·ano condicionais); atinge R$ 13.293 / ha somente se +R$ 1.600/ha·ano forem condicionados à custódia (equiv. ~6 ha/família se atribuído ao piso).
+            <b>VPL em <span data-bind="vpl.horizonte">10</span> Anos (Custódia Condicionada / Breakeven):</b> <span data-bind="vpl.breakeven">R$ 2.841</span> / ha no empate (<span data-bind="vpl.breakeven_flow">R$ 416</span>/ha·ano condicionais); atinge <span data-bind="vpl.bio">R$ 13.293</span> / ha somente se +R$ 1.600/ha·ano forem condicionados à custódia (equiv. ~6 ha/família se atribuído ao piso).
+          </div>
+        </div>
+      </div>
+
+      <!-- Painel Interativo de Análise de Sensibilidade (Item 4.2) -->
+      <div class="card sensitivity-panel" id="sensitivity-panel">
+        <div class="card-header" style="margin-bottom:12px;">
+          <span class="card-icon">🎛️</span>
+          <h3>Análise de Sensibilidade em Tempo Real: Equilíbrio Custódia vs. Desmate <span class="data-tag data-tag-sim">Interativo</span></h3>
+          <div style="display:flex; gap:6px; flex-wrap:wrap;">
+            <button type="button" class="btn btn-ghost btn-sm" onclick="applySensitivityPreset('base')">Cenário Base</button>
+            <button type="button" class="btn btn-ghost btn-sm" onclick="applySensitivityPreset('breakeven')">Empate PSA+GAIA</button>
+            <button type="button" class="btn btn-ghost btn-sm" onclick="applySensitivityPreset('enforcement')">Com Enforcement</button>
+          </div>
+        </div>
+        <p style="font-size:12px; color:var(--text2); margin-bottom:16px; line-height:1.5;">
+          Varie o preço de mercado do crédito (<b>V<sub>GAIA</sub></b>), o PSA mensal (<b>π</b>), a probabilidade de fiscalização (<b>p</b>) e a multa ambiental esperada (<b>S</b>) para observar o cruzamento das curvas de VPL e o limiar exato em que a custódia torna-se dominante (<code>r = <span data-bind="vpl.r_pct">6,5%</span> a.a.</code>, horizonte <code>T = <span data-bind="vpl.horizonte">10</span> anos</code>, produtividade média nacional <code>3,2 tCO₂e/ha·ano</code>).
+        </p>
+
+        <div class="sensitivity-grid">
+          <!-- Sliders -->
+          <div class="sensitivity-controls">
+            <div class="range-slider-wrap">
+              <div class="range-slider-head">
+                <label for="sens-vgaia">1. Preço de Mercado do Crédito (V<sub>GAIA</sub>)</label>
+                <output class="range-val-badge" id="sens-vgaia-val" for="sens-vgaia" aria-live="polite">R$ 47,00 / tCO₂e</output>
+              </div>
+              <input type="range" class="range-input" id="sens-vgaia" min="0" max="160" step="1" value="47" oninput="renderSensitivityAnalysis()" />
+              <div style="font-size:10px; color:var(--text3); margin-top:3px;">Ref. primária: R$ 6/t · Mercado voluntário base: R$ 47/t · Regulado alto: R$ 120/t</div>
+            </div>
+
+            <div class="range-slider-wrap">
+              <div class="range-slider-head">
+                <label for="sens-psa">2. Valor do PSA Mensal (π em R$/ha·mês)</label>
+                <output class="range-val-badge" id="sens-psa-val" for="sens-psa" aria-live="polite">R$ 12,50 / ha·mês</output>
+              </div>
+              <input type="range" class="range-input" id="sens-psa" min="0" max="60" step="0.5" value="12.5" oninput="renderSensitivityAnalysis()" />
+              <div style="font-size:10px; color:var(--text3); margin-top:3px;" id="sens-psa-annual-note">Equivale a R$ 150,00/ha·ano condicionados</div>
+            </div>
+
+            <div class="range-slider-wrap">
+              <div class="range-slider-head">
+                <label for="sens-p">3. Probabilidade de Fiscalização Efetiva (p)</label>
+                <output class="range-val-badge" id="sens-p-val" for="sens-p" aria-live="polite">0%</output>
+              </div>
+              <input type="range" class="range-input" id="sens-p" min="0" max="100" step="1" value="0" oninput="renderSensitivityAnalysis()" />
+            </div>
+
+            <div class="range-slider-wrap" style="margin-bottom:8px;">
+              <div class="range-slider-head">
+                <label for="sens-s">4. Multa / Sanção Ambiental Esperada (S por ha)</label>
+                <output class="range-val-badge" id="sens-s-val" for="sens-s" aria-live="polite">R$ 5.000,00 / ha</output>
+              </div>
+              <input type="range" class="range-input" id="sens-s" min="1000" max="15000" step="250" value="5000" oninput="renderSensitivityAnalysis()" />
+            </div>
+          </div>
+
+          <!-- Output Metrics & SVG Chart -->
+          <div class="sensitivity-visual">
+            <div id="sens-verdict-banner" class="sens-verdict-banner">
+              Carregando análise...
+            </div>
+
+            <div class="biome-stats-grid" style="grid-template-columns: repeat(3, 1fr); margin-bottom:12px;">
+              <div class="biome-stat-box">
+                <div class="biome-stat-lbl">VP<sub>custódia</sub> (10a)</div>
+                <div class="biome-stat-val" id="sens-vpl-cust">—</div>
+              </div>
+              <div class="biome-stat-box">
+                <div class="biome-stat-lbl">VP<sub>desmate</sub> Líq.</div>
+                <div class="biome-stat-val" id="sens-vpl-pred" style="color:var(--red);">—</div>
+              </div>
+              <div class="biome-stat-box">
+                <div class="biome-stat-lbl">Limiar p* / V*<sub>GAIA</sub></div>
+                <div class="biome-stat-val" id="sens-thresholds" style="color:var(--teal); font-size:12px;">—</div>
+              </div>
+            </div>
+
+            <div class="sens-chart-box">
+              <div style="font-size:11px; font-weight:700; color:var(--text2); margin-bottom:6px; display:flex; justify-content:space-between; flex-wrap:wrap; gap:6px;">
+                <span>Cruzamento de Curvas de VPL (10 anos) em Função de V<sub>GAIA</sub></span>
+                <span id="sens-crossover-label" style="font-family:'JetBrains Mono',monospace; color:var(--gold);">—</span>
+              </div>
+              <svg id="sens-vpl-chart" viewBox="0 0 560 220" width="100%" height="220" role="img" aria-label="Gráfico interativo do cruzamento de VPL entre custódia florestal e desmatamento"></svg>
+            </div>
           </div>
         </div>
       </div>
@@ -875,10 +1041,10 @@
       <div class="card" style="background: var(--surface2); border: 1px solid var(--border2); padding: 24px;">
         <h3 style="color: var(--teal); font-size: 16px; margin-bottom: 8px;">Conclusão Econômica: Condições de Dominância &amp; Enforcement <span class="data-tag data-tag-sim">Simulado</span></h3>
         <p style="font-size: 13px; color: var(--text); line-height: 1.6;">
-          Como o piso social <b>B₀ (R$ 810,50/família·mês) é incondicional</b>, ele incide em ambos os cenários e cancela-se na comparação marginal por hectare. Sem atribuir a RBE ao hectare, o retorno condicional base de <b>R$ 270/ha·ano</b> (PSA R$ 150 + Q_GAIA R$ 150 − Monitoramento R$ 30) gera <b>VPL = R$ 1.791/ha</b> em 10 anos — ou seja, <b>R$ 1.048/ha abaixo do cenário predatório (R$ 2.839/ha)</b>.
+          Como o piso social <b>B₀ (<span data-bind="rbe.piso">R$ 810,50</span>/família·mês) é incondicional</b>, ele incide em ambos os cenários e cancela-se na comparação marginal por hectare. Sem atribuir a RBE ao hectare, o retorno condicional base de <b>R$ 270/ha·ano</b> (PSA <span data-bind="rbe.psa_ano">R$ 150</span> + Q_GAIA R$ 150 − Monitoramento R$ 30) gera <b>VPL = <span data-bind="vpl.base">R$ 1.791</span>/ha</b> em <span data-bind="vpl.horizonte">10</span> anos — ou seja, <b><span data-bind="vpl.deficit">R$ 1.048</span>/ha abaixo do cenário predatório (<span data-bind="vpl.pred">R$ 2.839</span>/ha)</b>.
         </p>
         <p style="font-size: 13px; color: var(--text2); line-height: 1.6; margin-top: 8px;">
-          Portanto, sob os parâmetros base, <b>conservar NÃO domina desmatar sozinho</b>. A inversão de incentivos exige combinar: (1) <b>elevação do fluxo condicional</b> (PSA + carbono liquidado + bônus condicionado de custódia) acima do ponto de empate de <b>R$ 416/ha·ano</b>, e/ou (2) <b>enforcement estatal ativo</b> com sanção esperada <code>p·S ≥ R$ 1.048/ha</code> contra o desmate ilegal e a grilagem (Art. 225 da CF/88).
+          Portanto, sob os parâmetros base, <b>conservar NÃO domina desmatar sozinho</b>. A inversão de incentivos exige combinar: (1) <b>elevação do fluxo condicional</b> (PSA + carbono liquidado + bônus condicionado de custódia) acima do ponto de empate de <b><span data-bind="vpl.breakeven_flow">R$ 416</span>/ha·ano</b>, e/ou (2) <b>enforcement estatal ativo</b> com sanção esperada <code>p·S ≥ <span data-bind="vpl.deficit">R$ 1.048</span>/ha</code> contra o desmate ilegal e a grilagem (Art. 225 da CF/88).
         </p>
       </div>
     </section>
@@ -903,7 +1069,7 @@
       <div class="card" style="background: var(--surface2); border: 1px solid var(--border); padding: 20px; margin-top: 16px;">
         <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px; margin-bottom: 12px;">
           <h3 style="font-size: 15px; font-weight: 700; color: var(--green);">Memória de Cálculo: Fluxo de Caixa Anual Descontado por Hectare (10 Anos) <span class="data-tag data-tag-sim">Simulado</span></h3>
-          <span style="font-size: 11px; color: var(--text3); font-family: 'JetBrains Mono', monospace;">Taxa de Desconto Social r = 6,5% a.a. (IPEA)</span>
+          <span style="font-size: 11px; color: var(--text3); font-family: 'JetBrains Mono', monospace;">Taxa de Desconto Social r = <span data-bind="vpl.r_pct">6,5%</span> a.a. (IPEA)</span>
         </div>
         <div class="vpl-table-container">
           <table class="vpl-table">
@@ -918,30 +1084,30 @@
             <tbody>
               <tr>
                 <td><b>Ano 0</b></td>
-                <td style="color:#fca5a5;">Corte raso (+1.800) − Preparo (-400) = <b>+R$ 1.400</b></td>
-                <td style="color:#fde68a;">Cadastramento, vistoria oracular e homologação = <b>-R$ 150</b></td>
-                <td style="color:#86efac;">Cadastramento, vistoria oracular e homologação = <b>-R$ 150</b></td>
+                <td style="color:#fca5a5;">Corte raso (+1.800) − Preparo (-400) = <b data-bind="pred.t0_net_plus">+R$ 1.400</b></td>
+                <td style="color:#fde68a;">Cadastramento, vistoria oracular e homologação = <b data-bind="cust.t0">-R$ 150</b></td>
+                <td style="color:#86efac;">Cadastramento, vistoria oracular e homologação = <b data-bind="cust.t0">-R$ 150</b></td>
               </tr>
               <tr>
                 <td><b>Anos 1–3</b></td>
                 <td style="color:#fca5a5;">Pasto inicial (0,5 UA/ha) = <b>+R$ 350/ano</b></td>
-                <td style="color:#fde68a;">PSA (150) + Q_GAIA (150) − Monit. (30) = <b>+R$ 270/ano</b></td>
-                <td style="color:#86efac;">Empate: <b>+R$ 416/ano</b> | Com RBE cond. (+1.600): <b>+R$ 1.870/ano</b></td>
+                <td style="color:#fde68a;">PSA (<span data-bind="rbe.psa_ano_raw">150</span>) + Q_GAIA (150) − Monit. (<span data-bind="cust.monit_raw">30</span>) = <b data-bind="cust.annual_plus">+R$ 270/ano</b></td>
+                <td style="color:#86efac;">Empate: <b data-bind="vpl.breakeven_flow_plus">+R$ 416/ano</b> | Com RBE cond. (+1.600): <b data-bind="bio.annual_plus">+R$ 1.870/ano</b></td>
               </tr>
               <tr>
                 <td><b>Anos 4–6</b></td>
                 <td style="color:#fca5a5;">Erosão e perda de fertilidade = <b>+R$ 180/ano</b></td>
-                <td style="color:#fde68a;">Fluxo contínuo renovável (IIE &gt; 90%) = <b>+R$ 270/ano</b></td>
-                <td style="color:#86efac;">Empate: <b>+R$ 416/ano</b> | Com RBE cond.: <b>+R$ 1.870/ano</b></td>
+                <td style="color:#fde68a;">Fluxo contínuo renovável (IIE &gt; 90%) = <b data-bind="cust.annual_plus">+R$ 270/ano</b></td>
+                <td style="color:#86efac;">Empate: <b data-bind="vpl.breakeven_flow_plus">+R$ 416/ano</b> | Com RBE cond.: <b data-bind="bio.annual_plus">+R$ 1.870/ano</b></td>
               </tr>
               <tr>
                 <td><b>Anos 7–10</b></td>
                 <td style="color:#fca5a5;">Solo degradado + risco embargo (-100) = <b>+R$ 50/ano</b></td>
-                <td style="color:#fde68a;">Custódia renovável + colateralização verde = <b>+R$ 270/ano</b></td>
-                <td style="color:#86efac;">Empate: <b>+R$ 416/ano</b> | Com RBE cond.: <b>+R$ 1.870/ano</b></td>
+                <td style="color:#fde68a;">Custódia renovável + colateralização verde = <b data-bind="cust.annual_plus">+R$ 270/ano</b></td>
+                <td style="color:#86efac;">Empate: <b data-bind="vpl.breakeven_flow_plus">+R$ 416/ano</b> | Com RBE cond.: <b data-bind="bio.annual_plus">+R$ 1.870/ano</b></td>
               </tr>
               <tr style="background: rgba(255,255,255,0.05); font-weight: 700;">
-                <td><b>VPL (10 Anos, r=6,5%)</b></td>
+                <td><b>VPL (<span data-bind="vpl.horizonte">10</span> Anos, r=<span data-bind="vpl.r_pct">6,5%</span>)</b></td>
                 <td id="vpl-table-predatory" style="color: var(--red);">R$ 2.839 / ha (VP_desmate · Exaustivo)</td>
                 <td id="vpl-table-base" style="color: var(--gold);">R$ 1.791 / ha (VP_custódia base · −R$ 1.048 vs. desmate)</td>
                 <td id="vpl-table-biocentric" style="color: var(--green);">R$ 13.293 / ha (Somente se R$ 1.600/ha·ano condicionados; breakeven ≥ R$ 416/ha·ano → R$ 2.841)</td>
@@ -950,12 +1116,12 @@
           </table>
         </div>
         <div style="margin-top: 14px; padding: 12px; border-left: 3px solid var(--teal); background: rgba(45,212,191,0.06); font-size: 12px; color: var(--text2); line-height: 1.5;">
-          <b>Modelo de Dissuasão &amp; Enforcement (C3) — Corrigido:</b> O limiar de dissuasão do desmatamento ilegal é dado por <code>p* = (VP_desmate − VP_custódia) / S</code>, onde <code>p</code> é a probabilidade de autuação e <code>S</code> a sanção/confisco. No cenário sem piso incondicional, tem-se <code>VP_desmate = R$ 2.839/ha</code> e <code>VP_custódia_base = R$ 1.791/ha</code>, gerando <code>p*·S = R$ 1.048/ha</code> (exige fiscalização estatal ativa). Nota: com os valores padrão da calculadora (150 ha, 12 famílias), o piso incondicional equivale a ~R$ 778/ha·ano; atribuir R$ 1.600/ha·ano ao hectare pressuporia ~6 ha/família ou condicionamento integral à custódia.
+          <b>Modelo de Dissuasão &amp; Enforcement (C3) — Corrigido:</b> O limiar de dissuasão do desmatamento ilegal é dado por <code>p* = (VP_desmate − VP_custódia) / S</code>, onde <code>p</code> é a probabilidade de autuação e <code>S</code> a sanção/confisco. No cenário sem piso incondicional, tem-se <code>VP_desmate = <span data-bind="vpl.pred">R$ 2.839</span>/ha</code> e <code>VP_custódia_base = <span data-bind="vpl.base">R$ 1.791</span>/ha</code>, gerando <code>p*·S = <span data-bind="vpl.deficit">R$ 1.048</span>/ha</code> (exige fiscalização estatal ativa). Nota: com os valores padrão da calculadora (150 ha, 12 famílias), o piso incondicional equivale a ~R$ 778/ha·ano; atribuir R$ 1.600/ha·ano ao hectare pressuporia ~6 ha/família ou condicionamento integral à custódia.
         </div>
       </div>
 
       <p style="font-size: 11.5px; color: var(--text3); margin: 12px 0 20px 0; line-height: 1.5;">
-        <b>Nota Metodológica & Formulação do VPL <span class="data-tag data-tag-sim">Simulado</span> (§6):</b> <code>VPL_j = -I_{0,j} + \sum_{t=1}^T \frac{FC_{j,t}}{(1+r)^t}</code>. A comparação considera taxa de desconto social r = 6,5% a.a., custos de transação, monitoramento e dedução de riscos de reversão. Projeções de simulação computacional não configuram comprovação causal empírica definitiva.
+        <b>Nota Metodológica & Formulação do VPL <span class="data-tag data-tag-sim">Simulado</span> (§6):</b> <code>VPL_j = -I_{0,j} + \sum_{t=1}^T \frac{FC_{j,t}}{(1+r)^t}</code>. A comparação considera taxa de desconto social r = <span data-bind="vpl.r_pct">6,5%</span> a.a., custos de transação, monitoramento e dedução de riscos de reversão. Projeções de simulação computacional não configuram comprovação causal empírica definitiva.
       </p>
 
       <div class="policy-cards-grid">
@@ -1124,8 +1290,8 @@
             <p style="font-size: 12px; color: var(--text2); line-height: 1.6;">
               • <b>A_i:</b> Área homologada sob custódia georreferenciada (hectares).<br/>
               • <b>IIE_i:</b> Índice de Integridade Ecológica multivariado [0, 1].<br/>
-              • <b>β = 0,25:</b> Bônus paramétrico de regeneração ativa comprovada em campo.<br/>
-              • <b>Ω_bioma (tabela única):</b> Amazônia 1,20x; Cerrado 1,25x; Caatinga 1,30x; Pantanal 1,35x; Mata Atlântica 1,40x; Pampa 1,15x; Zona Costeira 1,25x.
+              • <b>β = <span data-bind="poe.beta">0,25</span>:</b> Bônus paramétrico de regeneração ativa comprovada em campo.<br/>
+              • <b>Ω_bioma (tabela única):</b> <span data-bind="poe.omega_summary">Amazônia 1,20x; Cerrado 1,25x; Caatinga 1,30x; Pantanal 1,35x; Mata Atlântica 1,40x; Pampa 1,15x; Zona Costeira 1,25x</span>.
             </p>
           </div>
 
@@ -1243,9 +1409,11 @@
             🌐 Nós Guardiões Ativos na Federação de Biomas
           </h3>
           <span style="font-size: 11px; color: var(--text3); font-family: 'JetBrains Mono', monospace;">
-            Mecanismo Anti-Sybil: Limite de 25% por entidade
+            Mecanismo Anti-Sybil: Limite de <span data-bind="poe.sybil_pct">25%</span> por controlador efetivo
           </span>
         </div>
+
+        <div id="poe-sybil-alert" class="sybil-alert-banner hidden" role="status" aria-live="polite" style="margin-bottom: 14px;"></div>
 
         <div style="overflow-x: auto;">
           <table class="audit-table">
@@ -1291,6 +1459,7 @@
       <div style="font-size: 13px; color: var(--teal); font-family: 'JetBrains Mono', monospace; margin-top: 4px;" id="drawer-drex-balance">
         V_GAIA est.: R$ 14.400,00 (sim. R$ 6/Q_GAIA)
       </div>
+      <div style="font-size: 11px; color: var(--gold); font-family: 'JetBrains Mono', monospace; margin-top: 4px;" id="drawer-mempool-pending"></div>
       <div style="margin-top: 14px; font-size: 10px; color: var(--text3); font-family: 'JetBrains Mono', monospace;">
         Endereço: <span id="drawer-wallet-address">0x71C3...4E9A_BR</span>
       </div>
@@ -1322,10 +1491,10 @@
     </div>
 
     <div style="margin-top: auto;">
-      <button class="btn btn-primary" style="width: 100%; margin-bottom: 8px;" onclick="simulateDrexWithdrawal()">
+      <button type="button" class="btn btn-primary" style="width: 100%; margin-bottom: 8px;" onclick="simulateDrexWithdrawal()">
         <span>💸</span> Simular Saque RBE via Pix / Drex
       </button>
-      <button class="btn btn-ghost btn-sm" style="width: 100%;" onclick="toggleWalletDrawer()">Fechar Painel</button>
+      <button type="button" class="btn btn-ghost btn-sm" style="width: 100%;" onclick="toggleWalletDrawer()">Fechar Painel</button>
     </div>
   </div>
 
@@ -1383,7 +1552,7 @@
             <b>Autenticação On-Chain (Ambiente de Testes):</b><br/>
             Rede: BioChain Testnet / Federação de Biomas<br/>
             Contrato: <span style="font-family: 'JetBrains Mono';">0x000000000000000000000000000000000000dEaD</span><br/>
-            Validador: Guardian-Amazônia-0x1A
+            Validador: <span id="cert-validator-val">Guardian-Amazônia-0x1A</span>
           </div>
           <!-- QR Code Vetorial -->
           <div class="cert-qr-code" title="QR Code de Verificação Pública">
@@ -1445,11 +1614,11 @@
           • <b style="color:#a78bfa">[ESTIMADO]</b>: resultado de inferência estatística ou reconciliação bayesiana multimodal.<br/>
           • <b style="color:#fbbf24">[SIMULADO]</b>: modelo prospectivo hipotético (VPL, Red Team, testes de estresse).<br/>
           • <b style="color:#34d364">[NORMATIVO]</b>: parâmetro de diretriz legal e regulatória vigente (Lei 14.119/2021).<br/>
-          • <b style="color:#f472b6">[PROPOSTA]</b>: proposição normativa formulada no Anteprojeto de Lei da BioChain (piso R$ 810,50, Art. 14).</div>
+          • <b style="color:#f472b6">[PROPOSTA]</b>: proposição normativa formulada no Anteprojeto de Lei da BioChain (piso <span data-bind="rbe.piso">R$ 810,50</span>, Art. 14).</div>
         </div>
         <div class="glossary-item">
           <div class="glossary-term">⚡ Proof-of-Ecology (PoE)</div>
-          <div class="glossary-desc">Mecanismo de consenso demonstrativo baseado na integridade ecossistêmica. Agrega os EcoScores por controlador efetivo credenciado (<code>S_e = ∑ S_j</code>) antes de aplicar a curva côncava (<code>W̃_e = S_e^0,85 · R_e · C_e</code>) e impõe teto não-circular de 25% (<code>W_e ≤ ⅓ · ∑_{k≠e} W_k</code>).</div>
+          <div class="glossary-desc">Mecanismo de consenso demonstrativo baseado na integridade ecossistêmica. Agrega os EcoScores por controlador efetivo credenciado (<code>S_e = ∑ S_j</code>) antes de aplicar a curva côncava (<code>W̃_e = S_e^<span data-bind="poe.phi">0,85</span> · R_e · C_e</code>) e impõe teto não-circular de <span data-bind="poe.sybil_pct">25%</span> (<code>W_e ≤ ⅓ · ∑_{k≠e} W_k</code>).</div>
         </div>
         <div class="glossary-item">
           <div class="glossary-term">🌿 IIE (Índice de Integridade Ecológica)</div>
@@ -1457,7 +1626,7 @@
         </div>
         <div class="glossary-item">
           <div class="glossary-term">💚 RBE (Renda Básica Ecológica)</div>
-          <div class="glossary-desc">Remuneração mensal proposta às famílias guardiãs (Art. 14 do Anteprojeto): <code>RBE_i = 0,5·SM + (h·π·Ω·IIE·E) / N</code>, separando o piso incondicional proposto (<code>B_0 = R$ 810,50</code>, 50% do SM 2026 de R$ 1.621,00) da parcela condicional de PSA (<code>π = R$ 12,50/ha·mês</code>, premissa proposta sob o marco geral da Lei 14.119/2021). Teto de R$ 2.500/mês aplicado apenas à parcela PSA. Validação estrita: <code>N > 0</code>, <code>A ≥ 0</code>, <code>IIE ∈ [0, 1]</code>.</div>
+          <div class="glossary-desc">Remuneração mensal proposta às famílias guardiãs (Art. 14 do Anteprojeto): <code>RBE_i = 0,5·SM + (h·π·Ω·IIE·E) / N</code>, separando o piso incondicional proposto (<code>B_0 = <span data-bind="rbe.piso">R$ 810,50</span></code>, 50% do SM 2026 de <span data-bind="rbe.sm">R$ 1.621,00</span>) da parcela condicional de PSA (<code>π = <span data-bind="rbe.psa">R$ 12,50</span>/ha·mês</code>, premissa proposta sob o marco geral da Lei 14.119/2021). Teto de <span data-bind="rbe.teto_psa">R$ 2.500,00</span>/mês aplicado apenas à parcela PSA. Validação estrita: <code>N > 0</code>, <code>A ≥ 0</code>, <code>IIE ∈ [0, 1]</code>.</div>
         </div>
         <div class="glossary-item">
           <div class="glossary-term">🎲 VRF / Sorteio Determinístico</div>
@@ -1491,7 +1660,7 @@
         </div>
       </div>
       <h3 id="mining-title">Validando Bloco...</h3>
-      <p id="mining-status">Calculando Proof-of-Ecology...</p>
+      <p id="mining-status" aria-live="polite">Calculando Proof-of-Ecology...</p>
       <div class="progress-bar-bg">
         <div class="progress-bar-fill" id="mining-progress"></div>
       </div>

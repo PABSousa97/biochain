@@ -2,7 +2,7 @@
 
 > *"O Brasil não precisa copiar modelos. O Brasil É o modelo — se aprender a governar o que já tem."*
 
-Este diretório reúne o acervo institucional e técnico completo para o lançamento da **BioChain — Blockchain da Tecnocracia Biocêntrica** como **política pública de Estado** no Brasil.
+Este diretório reúne o acervo institucional e técnico completo para o lançamento da **BioChain — Blockchain da Tecnodemocracia Biocêntrica** como **política pública de Estado** no Brasil.
 
 O arcabouço articula a urgência da **Crise Climática**, os desafios e oportunidades da **Inteligência Artificial Soberana**, a ruptura do **Narcisídio Social** (a destruição das próprias bases vitais em prol do lucro contábil efêmero) e a fundamentação epistemológica do **Método Brasiliano** (a construção de soluções de vanguarda enraizadas na territorialidade concreta e na megabiodiversidade brasileira).
 
@@ -37,8 +37,8 @@ O arcabouço articula a urgência da **Crise Climática**, os desafios e oportun
 
 1. **Proof-of-Ecology (PoE):** O poder de validação não decorre de queima computacional (PoW) nem de riqueza acumulada (PoS), mas de desempenho ecológico auditável.
 2. **Oráculos Públicos & IA Soberana:** Dados orbitais do INPE e telemetria de solo processados em nuvem de Estado, livres de aprisionamento (*lock-in*) por Big Techs.
-3. **Ativo Ecológico GAIA:** 1 GAIA = 1 tCO2e sequestrada e comprovada, com queima mandatória na compensação para impedir duplicidades (*double spending*).
-4. **Renda Básica Ecológica (RBE):** Pagamento por Serviços Ambientais automatizado via contratos inteligentes e liquidável via Drex/Pix para mais de 500.000 famílias guardiãs até 2030.
+3. **Ativo Ecológico GAIA:** Separa lastro físico (1 `Q_GAIA` = 1 `tCO₂e` sequestrada e comprovada) de valoração econômica (`V_GAIA`), com queima mandatória na compensação para impedir duplicidades (*double spending*).
+4. **Renda Básica Ecológica (RBE):** Piso incondicional proposto (`0,5·SM`) somado à parcela condicional de PSA (`(h·π·Ω·IIE·E)/N`), liquidável via Pix/Caixa na Fase 1 e arquitetura agnóstica na Fase 2 para mais de 500.000 famílias guardiãs até 2030.
 
 ---
 *Acervo institucional desenvolvido para o Estado Brasileiro · Projeto BioChain*

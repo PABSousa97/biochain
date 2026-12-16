@@ -7,7 +7,7 @@
 **Classificação:** Especificação Técnica de Engenharia, Economia Ecológica e Teoria dos Jogos  
 **Data:** Setembro de 2026  
 **Autoria Institucional:** Iniciativa BioChain Brasil  
-**Repositório Base:** [psousa22.github.io/biochain](https://psousa22.github.io/biochain/)
+**Repositório Base:** [pabsousa97.github.io/biochain](https://pabsousa97.github.io/biochain/)
 
 ---
 
@@ -72,9 +72,9 @@ Para evitar a plutocracia ecológica, os Ecoscores são separados em três dimen
 
 $$Ecoscore_{\text{economic}} \neq Ecoscore_{\text{consensus}} \neq Ecoscore_{\text{governance}}$$
 
-A probabilidade de proposição de bloco pelo nó $i$ utiliza a função aleatória verificável (VRF) sublinear:
+A probabilidade de proposição de bloco pelo controlador efetivo $e$ utiliza agregação prévia de todos os seus sub-nós ($S_e = \sum_{j \in e} S_j$), função aleatória verificável (VRF) sublinear e teto estrutural não-circular de 25%:
 
-$$P_i = \frac{(S_{i, \text{consensus}})^{\phi}}{\sum_{k=1}^N (S_{k, \text{consensus}})^{\phi}}, \quad \text{com } \phi = 0.85$$
+$$P_e = \frac{W_e}{\sum_{k=1}^M W_k}, \quad \tilde{W}_e = (S_e)^{\phi} \cdot R_e \cdot C_e \;(\phi = 0.85), \quad W_e \le \frac{1}{3} \sum_{k \neq e} W_k$$
 
 ---
 
@@ -123,7 +123,7 @@ Para evitar a proliferação da manipulação de indicadores ($\text{Ecoscore} \
 // SPDX-License-Identifier: MIT
 pragma solidity ^0.8.26;
 
-/// @title RendaBasicaEcologica — Arquitetura em 2 Fases (Pix/Caixa -> Drex)
+/// @title RendaBasicaEcologica — Arquitetura em 2 Fases (Pix/Caixa -> Fase 2 Agnóstica)
 contract RendaBasicaEcologica {
     enum AssetState { Issued, Active, Transferred, Retired, Cancelled }
     

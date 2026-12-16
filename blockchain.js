@@ -108,7 +108,7 @@ const REGISTERED_ORACLES = [
   'MARINHA-ORACULO-07', 'INPE-BDQUEIMADAS-ORACLE'
 ];
 
-// ─── Emissores Autorizados de Ativos GAIA (PRO-03) ──────────
+// ─── Categorias Contábeis & Emissores Autorizados (PRO-03) ─
 const AUTHORIZED_ISSUERS = [
   '0x0000_MINT_GENESIS',
   'Fundo-Nacional-RBE',
@@ -116,10 +116,44 @@ const AUTHORIZED_ISSUERS = [
   'Genesis-BioChain-Brasil'
 ];
 
+const PRIMARY_ECO_MINT_TYPES = new Set(['floresta', 'rio', 'biodiversidade', 'solo']);
+const GOVERNANCE_TYPES = new Set(['governanca']);
+
+let _txSequence = 0;
+
+function isSystemIssuerOrigin(origin) {
+  if (!origin || typeof origin !== 'string') return false;
+  return origin === '0x0000_MINT_GENESIS' ||
+    origin.startsWith('Fundo-Nacional') ||
+    origin.startsWith('Genesis-');
+}
+
+function isAuthorizedEcoIssuer(origin) {
+  if (!origin || typeof origin !== 'string') return false;
+  return AUTHORIZED_ISSUERS.includes(origin) ||
+    origin.startsWith('Guardian-') ||
+    origin.startsWith('Fundo-Nacional') ||
+    origin.startsWith('Genesis-');
+}
+
+function isOracleAttested(metadata) {
+  return Boolean(
+    (metadata?.oracleId && metadata?.dataHash && REGISTERED_ORACLES.includes(metadata.oracleId)) ||
+    (metadata?.sensor && metadata?.oraculo)
+  );
+}
+
+function isPrimaryMintTransaction(tx) {
+  if (!tx) return false;
+  if (tx.type === 'queima' || GOVERNANCE_TYPES.has(tx.type)) return false;
+  return PRIMARY_ECO_MINT_TYPES.has(tx.type) || isSystemIssuerOrigin(tx.origin);
+}
+
 // ─── Transaction ──────────────────────────────────────────
 class BioTransaction {
   constructor({ id, timestamp, type, origin, destination, amount, area = 0, co2 = 0, metadata = {}, signature, signingKey }) {
-    this.id = id || ('tx_' + Math.random().toString(36).slice(2, 10) + Date.now().toString(36));
+    _txSequence += 1;
+    this.id = id || (`tx_${_txSequence.toString(36)}_` + Math.random().toString(36).slice(2, 8) + Date.now().toString(36));
     this.timestamp = timestamp !== undefined ? Number(timestamp) : Date.now();
     this.type = type;
     this.origin = origin;
@@ -366,7 +400,7 @@ function computeEcoScore(node) {
  * quando houver ao menos 4 controladores ativos independentes.
  */
 function applyIterativeSybilCap(rawWeights, maxCapPercent = 0.25) {
-  let weights = rawWeights.map(w => ({ ...w, weight: Math.max(0, Number(w.rawWeight) || 0) }));
+  let weights = rawWeights.map(w => ({ ...w, weight: Math.max(0, Number(w.rawWeight) || 0), wasCapped: false }));
   const ratioCap = maxCapPercent / (1.0 - maxCapPercent); // Para 25%, ratio = 1/3 de sum_{k != e} W_k
 
   for (let iter = 0; iter < 50; iter++) {
@@ -383,6 +417,7 @@ function applyIterativeSybilCap(rawWeights, maxCapPercent = 0.25) {
       const nonCircularMax = otherSum * ratioCap;
       if (item.weight > nonCircularMax + 1e-9) {
         item.weight = nonCircularMax;
+        item.wasCapped = true;
         total = otherSum + item.weight;
         over = true;
       }
@@ -429,53 +464,46 @@ class BioBlockchain {
     return this.chain[this.chain.length - 1];
   }
 
+  getAvailableBalance(account) {
+    const ledger = this.getLedgerState();
+    const confirmed = ledger.balances[account] || 0;
+    const pendingCredits = this.pendingTransactions
+      .filter(p => p.destination === account && !GOVERNANCE_TYPES.has(p.type))
+      .reduce((s, p) => s + (Number(p.amount) || 0), 0);
+    const pendingSpend = this.pendingTransactions
+      .filter(p => p.origin === account && !isPrimaryMintTransaction(p) && !GOVERNANCE_TYPES.has(p.type))
+      .reduce((s, p) => s + (Number(p.amount) || 0), 0);
+    return {
+      confirmed,
+      pendingCredits,
+      pendingSpend,
+      available: confirmed + pendingCredits - pendingSpend
+    };
+  }
+
   // PRO-03: Validação de conservação estrita, saldo e emissores autorizados
   addTransaction(tx) {
     if (!tx || typeof tx.isValid !== 'function' || !tx.isValid()) {
       throw new Error('Transação inválida ou com assinatura violada');
     }
 
-    // 1. Emissão sem emissor autorizado é rejeitada (PRO-03)
-    if (tx.type === 'floresta') {
-      const isAuthorizedIssuer = AUTHORIZED_ISSUERS.includes(tx.origin) || 
-        tx.origin.startsWith('Guardian-') || 
-        tx.origin.startsWith('Fundo-Nacional');
-      
-      const isAttested = Boolean(
-        (tx.metadata?.oracleId && tx.metadata?.dataHash && REGISTERED_ORACLES.includes(tx.metadata.oracleId)) ||
-        (tx.metadata?.sensor && tx.metadata?.oraculo) ||
-        tx.origin === '0x0000_MINT_GENESIS' ||
-        tx.origin.startsWith('Fundo-Nacional')
-      );
-
-      if (!isAuthorizedIssuer && !isAttested) {
-        throw new Error(`Emissão não autorizada para a origem: ${tx.origin}`);
+    // 1. Governança DAO (voto quadrático / registro deliberativo não movimenta saldo Q_GAIA)
+    if (!GOVERNANCE_TYPES.has(tx.type)) {
+      // 2. Emissão primária biofísica sem emissor autorizado ou oráculo é rejeitada (PRO-03)
+      if (PRIMARY_ECO_MINT_TYPES.has(tx.type)) {
+        if (!isAuthorizedEcoIssuer(tx.origin) && !isOracleAttested(tx.metadata)) {
+          throw new Error(`Emissão não autorizada para a origem: ${tx.origin}`);
+        }
+      } else if (tx.type === 'queima' || !isSystemIssuerOrigin(tx.origin)) {
+        // 3. Transferências, liquidações por contas não-emissoras e queimas exigem saldo confirmado (PRO-03)
+        const { available } = this.getAvailableBalance(tx.origin);
+        if (available < tx.amount) {
+          throw new Error(`Saldo insuficiente para ${tx.origin}: disponível ${available.toLocaleString('pt-BR')} Q_GAIA, tentativa ${tx.amount.toLocaleString('pt-BR')} Q_GAIA`);
+        }
       }
     }
 
-    // 2. Transações de gasto, queima ou transferência exigem saldo confirmado (PRO-03)
-    if (tx.type === 'carbono' || tx.type === 'queima' || tx.type === 'renda' || (tx.type !== 'floresta' && !AUTHORIZED_ISSUERS.includes(tx.origin))) {
-      const ledger = this.getLedgerState();
-      const currentBalance = ledger.balances[tx.origin] || 0;
-      
-      // Considera créditos pendentes na mempool para permitir encadeamento legítimo
-      const pendingCredits = this.pendingTransactions
-        .filter(p => p.destination === tx.origin)
-        .reduce((s, p) => s + p.amount, 0);
-
-      // Desconta débitos já enfileirados na mempool pela mesma origem
-      const pendingSpend = this.pendingTransactions
-        .filter(p => p.origin === tx.origin && p.type !== 'floresta')
-        .reduce((s, p) => s + p.amount, 0);
-
-      const effectiveAvailable = (currentBalance + pendingCredits) - pendingSpend;
-
-      if (effectiveAvailable < tx.amount) {
-        throw new Error(`Saldo insuficiente para ${tx.origin}: disponível ${effectiveAvailable}, tentativa ${tx.amount}`);
-      }
-    }
-
-    // 3. Prevenção de duplicidade na Mempool
+    // 4. Prevenção de duplicidade na Mempool
     const txHash = tx.hash();
     if (this.pendingTransactions.some(p => p.hash() === txHash)) {
       throw new Error('Transação duplicada já presente na Mempool');
@@ -538,7 +566,8 @@ class BioBlockchain {
         rawWeight: n.ecoScore > 0 ? Math.pow(n.ecoScore, phi) : 0,
         weight: nodeWeight,
         effectiveShare: totalWeight > 0 ? (nodeWeight / totalWeight) : 0,
-        controllerEffectiveShare: ctrl ? ctrl.effectiveShare : 0
+        controllerEffectiveShare: ctrl ? ctrl.effectiveShare : 0,
+        wasCapped: ctrl ? Boolean(ctrl.wasCapped) : false
       };
     });
 
@@ -548,8 +577,9 @@ class BioBlockchain {
     const target = draw * (totalWeight || 1);
 
     let cumulative = 0;
-    let winner = cappedNodes[0];
-    for (const item of cappedNodes) {
+    const eligibleNodes = cappedNodes.filter(n => n.weight > 0);
+    let winner = eligibleNodes[0] || cappedNodes[0];
+    for (const item of eligibleNodes) {
       cumulative += item.weight;
       if (target <= cumulative) {
         winner = item;
@@ -628,12 +658,11 @@ class BioBlockchain {
       // 4. Replay contábil estrito bloco a bloco (PRO-03)
       for (const tx of current.transactions) {
         const amt = Number(tx.amount) || 0;
-        if (amt < 0) return { valid: false, blockIndex: i, reason: 'Transação com valor negativo' };
+        if (amt < 0 || Number.isNaN(amt)) return { valid: false, blockIndex: i, reason: 'Transação com valor negativo ou inválido' };
 
-        if (tx.type === 'floresta') {
-          // Emissão primária
-          replayBalances[tx.destination] = (replayBalances[tx.destination] || 0) + amt;
-          replayIssued += amt;
+        if (GOVERNANCE_TYPES.has(tx.type)) {
+          // Voto / atestação de governança não altera saldos monetários Q_GAIA
+          continue;
         } else if (tx.type === 'queima') {
           // Aposentadoria de ativos
           replayBalances[tx.origin] = (replayBalances[tx.origin] || 0) - amt;
@@ -641,8 +670,12 @@ class BioBlockchain {
             return { valid: false, blockIndex: i, reason: `Saldo insuficiente para queima por ${tx.origin}` };
           }
           replayBurned += amt;
+        } else if (isPrimaryMintTransaction(tx)) {
+          // Emissão primária (tipos biofísicos primários ou emissor institucional soberano)
+          replayBalances[tx.destination] = (replayBalances[tx.destination] || 0) + amt;
+          replayIssued += amt;
         } else {
-          // Transferência / compensação
+          // Transferência / compensação / liquidação entre carteiras
           replayBalances[tx.origin] = (replayBalances[tx.origin] || 0) - amt;
           if (replayBalances[tx.origin] < 0) {
             return { valid: false, blockIndex: i, reason: `Gasto acima do saldo por ${tx.origin}` };
@@ -659,6 +692,7 @@ class BioBlockchain {
   getLedgerState() {
     const balances = {};
     let totalIssued = 0;
+    let totalBurned = 0;
     const retiredAssets = new Set();
 
     for (const block of this.chain) {
@@ -666,15 +700,13 @@ class BioBlockchain {
         const amount = Number(tx.amount) || 0;
         if (amount <= 0) continue;
 
-        if (tx.type === 'queima') {
+        if (GOVERNANCE_TYPES.has(tx.type)) {
+          continue;
+        } else if (tx.type === 'queima') {
           balances[tx.origin] = (balances[tx.origin] || 0) - amount;
+          totalBurned += amount;
           retiredAssets.add(tx.id);
-        } else if (
-          tx.origin === '0x0000_MINT_GENESIS' ||
-          tx.origin.startsWith('Fundo-Nacional') ||
-          tx.origin.startsWith('Genesis-') ||
-          tx.type === 'floresta'
-        ) {
+        } else if (isPrimaryMintTransaction(tx)) {
           balances[tx.destination] = (balances[tx.destination] || 0) + amount;
           totalIssued += amount;
         } else {
@@ -684,8 +716,9 @@ class BioBlockchain {
       }
     }
 
-    const circulatingSupply = Math.max(0, totalIssued - this.burnedTokens);
-    return { balances, totalIssued, totalBurned: this.burnedTokens, circulatingSupply, retiredAssets };
+    const effectiveBurned = totalBurned || this.burnedTokens;
+    const circulatingSupply = Math.max(0, totalIssued - effectiveBurned);
+    return { balances, totalIssued, totalBurned: effectiveBurned, circulatingSupply, retiredAssets };
   }
 
   getTotalTokens() {
@@ -693,7 +726,7 @@ class BioBlockchain {
   }
 
   getTotalBurned() {
-    return this.burnedTokens;
+    return this.getLedgerState().totalBurned;
   }
 
   getTotalCO2() {
@@ -731,9 +764,13 @@ if (typeof window !== 'undefined') {
   window.BioBlockchain = BioBlockchain;
   window.BIOME_STRESS_FACTORS = BIOME_STRESS_FACTORS;
   window.REGISTERED_ORACLES = REGISTERED_ORACLES;
+  window.AUTHORIZED_ISSUERS = AUTHORIZED_ISSUERS;
+  window.isPrimaryMintTransaction = isPrimaryMintTransaction;
+  window.isAuthorizedEcoIssuer = isAuthorizedEcoIssuer;
   window.computeEcoScore = computeEcoScore;
   window.applyIterativeSybilCap = applyIterativeSybilCap;
   window.stableStringify = stableStringify;
+  window.sha256Sync = sha256Sync;
 }
 if (typeof module !== 'undefined' && module.exports) {
   module.exports = {
@@ -742,6 +779,9 @@ if (typeof module !== 'undefined' && module.exports) {
     BioBlockchain,
     BIOME_STRESS_FACTORS,
     REGISTERED_ORACLES,
+    AUTHORIZED_ISSUERS,
+    isPrimaryMintTransaction,
+    isAuthorizedEcoIssuer,
     computeEcoScore,
     applyIterativeSybilCap,
     stableStringify,
